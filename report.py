@@ -1,4 +1,5 @@
 """Render results as one Markdown report aimed at a reader choosing which OpenMP constructs to use."""
+import re
 
 SHORT = {"PASS": "ok", "DEGRADED": "DEGRADED", "WRONG": "WRONG", "HOST": "HOST", "CRASH": "CRASH",
          "TIMEOUT": "TIMEOUT", "COMPILE_FAIL": "NOCOMPILE", "BUILD_ONLY": "built", "SKIPPED": "skipped",
@@ -72,6 +73,7 @@ def render(runs):
     ids.sort()
     status = lambda c, i: by[c][i]["status"] if i in by[c] else None
     hand = [i for i in ids if meta[i]["category"] not in ("matrix", "combo")]
+    perf = [i for i in ids if meta[i]["category"] == "perf"]
     combo = [i for i in ids if meta[i]["category"] == "combo"]
     mat = [i for i in ids if meta[i]["category"] == "matrix"]
     out = ["# OpenMP GPU offload: what each Fortran compiler actually does", "",
@@ -120,12 +122,23 @@ def render(runs):
 
     cbad = [i for i in bad if meta[i]["category"] == "combo"]
     if cbad:
-        out += ["### Clause combinations", "All on `target teams distribute parallel do`; "
-                "template under Clause combinations below.", ""]
+        out += ["### Clause combinations", "Grouped by identical failure. Template under Clause combinations below.", ""]
+        groups = {}
         for i in cbad:
             for c in cols:
                 if i in by[c] and status(c, i) not in ("PASS", "BUILD_ONLY"):
-                    out.append(f"- `{meta[i].get('clauses', i)}`, **{c}: {SHORT[status(c, i)]}**: {evidence(by[c][i])}")
+                    ev = re.sub(r"\S*combo/\S+?\.F90", "<file>", evidence(by[c][i]))
+                    ev = re.sub(r"nvkernel_\w+|/tmp/\S+|\b\d+:\d+\b|: \d+\)", "..", ev)
+                    groups.setdefault((c, status(c, i), meta[i].get("base", ""), ev), []).append(i)
+        for (c, st, base, ev), members in groups.items():
+            sets = [set(meta[i]["clauses"].split()) for i in members]
+            common = sorted(set.intersection(*sets))
+            line = f"- **{c}: {SHORT[st]}** in {len(members)} programs on `{base}`"
+            if common:
+                line += ", all containing " + " + ".join(f"`{n}`" for n in common)
+            if len(members) <= 4:
+                line += " (" + "; ".join(meta[i]["clauses"] for i in members) + ")"
+            out.append(line + f": {ev}")
         out.append("")
 
     # ---- feature tests
@@ -139,28 +152,46 @@ def render(runs):
     if skips:
         out += ["", "Skipped:"] + [f"- {i} on {c}: {why}" for i, c, why in skips]
 
+    # ---- performance
+    if perf:
+        out += ["", "## Performance measurements", "",
+                "Timings from this run on the hardware named under Runs. Compare forms within a column; "
+                "do not compare columns from different machines.", ""]
+        for i in perf:
+            out.append(f"- **{i}**: {meta[i]['title']}")
+            for c in cols:
+                r = by[c][i]["run"] if i in by[c] else None
+                if r and r["info"]:
+                    out.append(f"  - {c}: " + "; ".join(f"{k}={v}" for k, v in r["info"].items()))
+                elif i in by[c]:
+                    out.append(f"  - {c}: {SHORT[status(c, i)]}")
+
     # ---- clause combinations
     if combo:
-        names = sorted({n for i in combo for n in meta[i].get("clauses", "").split()})
+        bases = []
+        for i in combo:
+            if meta[i].get("base", "") not in bases:
+                bases.append(meta[i].get("base", ""))
         out += ["", "## Clause combinations", "",
-                f"Every 3-way combination of {len(names)} clauses on `target teams distribute parallel do` "
-                f"({len(combo)} programs, `combo/<a>+<b>+<c>`): " + ", ".join(f"`{n}`" for n in names) + ". "
-                "`simd` means the `... parallel do simd` form; `enclosing_data` means the arrays are mapped by a "
-                "surrounding `target data`. Failures are listed under Findings.", "",
-                "| Column | " + " | ".join(SHORT[s] for s in SHORT if s) + " |", "|---|" + "---|" * (len(SHORT) - 1)]
+                f"Every 3-way combination of the clauses legal on each combined loop directive ({len(combo)} programs, "
+                "`combo/<directive>__<a>+<b>+<c>`). `simd` means the `... do simd` form; `enclosing_data` means the "
+                "arrays are mapped by a surrounding `target data`. Failures are grouped under Findings.", ""]
+        for bname in bases:
+            mem = [i for i in combo if meta[i].get("base", "") == bname]
+            names = sorted({n for i in mem for n in meta[i]["clauses"].split()})
+            out.append(f"- `{bname}` ({len(mem)} programs): " + ", ".join(f"`{n}`" for n in names))
+        out += ["", "| Column | Directive | " + " | ".join(SHORT[s] for s in SHORT if s) + " |",
+                "|---|---|" + "---|" * (len(SHORT) - 1)]
         for c in cols:
-            cnt = {}
-            for i in combo:
-                cnt[status(c, i)] = cnt.get(status(c, i), 0) + 1
-            out.append(f"| {c} | " + " | ".join(str(cnt.get(s, 0)) for s in SHORT if s) + " |")
-        for c in cols:
-            fails = [i for i in combo if status(c, i) not in ("PASS", "BUILD_ONLY", None)]
-            if fails:
-                tally = {n: sum(n in meta[i]["clauses"].split() for i in fails) for n in names}
-                out += ["", f"{c}: failures by clause involved: " +
-                        ", ".join(f"`{n}` {k}" for n, k in sorted(tally.items(), key=lambda x: -x[1]) if k)]
+            for bname in bases:
+                cnt = {}
+                for i in combo:
+                    if meta[i].get("base", "") == bname:
+                        cnt[status(c, i)] = cnt.get(status(c, i), 0) + 1
+                out.append(f"| {c} | `{bname}` | " + " | ".join(str(cnt.get(s, 0)) for s in SHORT if s) + " |")
         ex = next((i for i in combo if meta[i].get("clauses") == "collapse reduction private"), combo[0])
-        out += ["", f"Example (`{meta[ex].get('clauses')}`):", "", "```fortran", meta[ex]["snippet"], "```"]
+        out += ["", f"Example (`{meta[ex].get('clauses')}` on `{meta[ex].get('base')}`):", "", "```fortran",
+                meta[ex]["snippet"], "```"]
 
     # ---- matrix
     if mat:
@@ -193,7 +224,7 @@ def render(runs):
                 out += [f"`{o}`: {meta[i]['title'].split(':')[0]}", "", "```fortran", meta[i]["snippet"], "```", ""]
 
     # ---- patterns that work, with code
-    good = [i for i in hand if i not in bad]
+    good = [i for i in hand if i not in bad and i not in perf]
     out += ["## Verified patterns", "",
             "Feature tests with no failure on any column. A column marked `built` above has only been compiled.", ""]
     for i in good:

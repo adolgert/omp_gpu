@@ -75,7 +75,8 @@ One feature per test. Keep arrays large relative to scalars when asserting on tr
 The data-mapping matrix (`matrix.py`) generates one program per (kind of Fortran object) x
 (mapping behaviour). Add a kind or a behaviour there and every combination is generated.
 
-`combos.py` generates every three-way combination of clauses on `target teams distribute parallel do`.
+`combos.py` generates every three-way combination of clauses on each combined target loop directive.
+`perf.py` generates the same stencil sweep under each directive form, with timings.
 
 A test that cannot be exercised on the machine (for example it needs two GPUs) calls
 `tk_skip('reason')` and is reported as `skipped`.
@@ -84,10 +85,11 @@ A test that cannot be exercised on the machine (for example it needs two GPUs) c
 
 - The OMPT trace path for amdflang has only been exercised without a GPU (the tool loads and
   registers its callbacks). Its launch and transfer counts are unverified until run on AMD hardware.
-- Not yet covered: parameterized derived types, coarrays, `target` inside host `parallel` regions with
-  several host threads, performance, and clause combinations beyond three-way on directives other than
-  `target teams distribute parallel do`. `dist_schedule` is left out of the generated combinations
-  because it already fails alone on nvfortran.
+- Not covered, and needed before the results can guide a design for every target: CPU-only builds,
+  shared-memory configurations, several processes on one GPU (MPI ranks, NVIDIA MPS), GPU-aware MPI.
+  Most data tests currently pass only when host and device memory are separate.
+- Timing tests (`perf/`) measure one small problem on one machine; use them to compare directive
+  forms within a column, not as benchmarks.
 - `basics/multiple_devices` skips itself on machines with one GPU.
 - The unified-shared-memory test needs platform support. On the first NVIDIA machine the runtime
   reported that the platform has none, so that feature is untested there rather than failed.

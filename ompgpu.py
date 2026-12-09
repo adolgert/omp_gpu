@@ -22,6 +22,7 @@ from pathlib import Path
 
 import combos
 import matrix
+import perf
 import report as report_mod
 
 ROOT = Path(__file__).resolve().parent
@@ -68,6 +69,8 @@ def load_tests(filt=None):
         tests.append(parse_test(p, "matrix"))
     for p in combos.generate(BUILD / "gen" / "combo"):
         tests.append(parse_test(p, "combo"))
+    for p in perf.generate(BUILD / "gen" / "perf"):
+        tests.append(parse_test(p, "perf"))
     if filt:
         tests = [t for t in tests if filt in t["id"]]
     return tests
@@ -184,10 +187,11 @@ class Compiler:
         self.probe = ""
         self.device = ""
 
-    def run_env(self, extra=None):
+    def run_env(self, extra=None, trace=True):
         env = dict(os.environ)
-        env.update(self.env)
-        if self.trace == "ompt" and (self.kit / "libompt_trace.so").exists():
+        if trace:
+            env.update(self.env)
+        if trace and self.trace == "ompt" and (self.kit / "libompt_trace.so").exists():
             env["OMP_TOOL_LIBRARIES"] = str(self.kit / "libompt_trace.so")
         env.update(extra or {})
         return env
@@ -241,9 +245,11 @@ def build_one(comp, test):
 
 def run_one(comp, test):
     d = comp.dir / test["id"]
-    rc, out, err, timed_out = sh(["./test.exe"], d, comp.run_env(test["meta"]["env"]), RUN_TIMEOUT)
+    # `!@ no-trace`: run without the trace (it perturbs timing); the test must prove offload itself.
+    traced = "no-trace" not in test["meta"]
+    rc, out, err, timed_out = sh(["./test.exe"], d, comp.run_env(test["meta"]["env"], traced), RUN_TIMEOUT)
     r = parse_stdout(out)
-    trace = parse_trace(comp.trace, err)
+    trace = parse_trace(comp.trace, err) if traced else None
     user_err = "\n".join(l for l in clean(err).splitlines()
                          if not l.startswith(("@@OMPT", "launch CUDA", "upload CUDA", "download CUDA")))
     r.update({"rc": rc, "timeout": timed_out, "trace": trace,
@@ -302,7 +308,7 @@ def cmd_run(args):
             records.append({k: test[k] for k in ("id", "category", "title", "spec", "snippet")}
                            | {"kind": test["meta"].get("kind", ""), "oracle": test["meta"].get("oracle", ""),
                               "item": test["meta"].get("item", ""), "decl": test["meta"].get("decl", ""),
-                              "clauses": test["meta"].get("clauses", ""),
+                              "clauses": test["meta"].get("clauses", ""), "base": test["meta"].get("base", ""),
                               "status": status, "build": build, "run": run})
         out = {"compiler": cid, "label": args.label, "version": comp.version, "flags": comp.flags,
                "trace": comp.trace, "ran": comp.can_run, "device": comp.device, "probe": comp.probe,
@@ -322,6 +328,7 @@ def cmd_run(args):
 
 def cmd_report(args):
     runs = [json.loads(p.read_text()) for p in sorted(RESULTS.glob("*--*.json"))]
+    runs.sort(key=lambda r: not r["ran"])  # columns that actually executed come first
     if not runs:
         sys.exit("no results; run first")
     dest = RESULTS / "REPORT.md"
