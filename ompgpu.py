@@ -20,6 +20,7 @@ import tomllib
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import combos
 import matrix
 import report as report_mod
 
@@ -65,6 +66,8 @@ def load_tests(filt=None):
             tests.append(parse_test(p, p.parent.name))
     for p in matrix.generate(BUILD / "gen" / "matrix"):
         tests.append(parse_test(p, "matrix"))
+    for p in combos.generate(BUILD / "gen" / "combo"):
+        tests.append(parse_test(p, "combo"))
     if filt:
         tests = [t for t in tests if filt in t["id"]]
     return tests
@@ -147,7 +150,7 @@ def eval_trace_asserts(exprs, trace):
 
 
 def parse_stdout(stdout):
-    r = {"checks": [], "behaviors": [], "info": {}, "done": False}
+    r = {"checks": [], "behaviors": [], "info": {}, "done": False, "skip": ""}
     for line in stdout.splitlines():
         if not line.startswith("@@|"):
             continue
@@ -158,6 +161,8 @@ def parse_stdout(stdout):
             r["checks"].append({"name": f[2], "ok": f[3] == "PASS", "detail": f[4] if len(f) > 4 else ""})
         elif f[1] == "BEHAVIOR" and len(f) >= 4:
             r["behaviors"].append({"name": f[2], "ok": f[3] == "PRESENT", "detail": f[4] if len(f) > 4 else ""})
+        elif f[1] == "SKIP" and len(f) >= 4:
+            r["skip"] = f[3]
         elif f[1] == "INFO" and len(f) >= 4:
             r["info"][f[2]] = f[3]
     return r
@@ -258,6 +263,8 @@ def judge(test, comp, build, run):
         return "TIMEOUT"
     if run["rc"] != 0 or not run["done"]:
         return "CRASH"
+    if run["skip"]:
+        return "SKIPPED"
     host_expected = "host-expected" in test["meta"]
     if run["trace"] is not None and run["trace"]["launches"] == 0 and not host_expected:
         return "HOST"
@@ -290,11 +297,12 @@ def cmd_run(args):
             run = run_one(comp, test) if (build["ok"] and comp.can_run) else None  # serial: timing tests
             status = judge(test, comp, build, run)
             counts[status] = counts.get(status, 0) + 1
-            if status not in ("PASS", "BUILD_ONLY"):
+            if status not in ("PASS", "BUILD_ONLY", "SKIPPED"):
                 print(f"[{cid}] {status:12s} {test['id']}")
             records.append({k: test[k] for k in ("id", "category", "title", "spec", "snippet")}
                            | {"kind": test["meta"].get("kind", ""), "oracle": test["meta"].get("oracle", ""),
                               "item": test["meta"].get("item", ""), "decl": test["meta"].get("decl", ""),
+                              "clauses": test["meta"].get("clauses", ""),
                               "status": status, "build": build, "run": run})
         out = {"compiler": cid, "label": args.label, "version": comp.version, "flags": comp.flags,
                "trace": comp.trace, "ran": comp.can_run, "device": comp.device, "probe": comp.probe,

@@ -44,6 +44,11 @@ contains
     character(*), intent(in) :: key, val
     call tk_emit('INFO', key, val)
   end subroutine
+  ! The machine cannot exercise this feature (e.g. needs two GPUs). Call instead of the checks, then tk_done.
+  subroutine tk_skip(reason)
+    character(*), intent(in) :: reason
+    call tk_emit('SKIP', 'reason', reason)
+  end subroutine
   subroutine tk_done()
     write(*,'(a)') '@@|DONE'
     flush(6)

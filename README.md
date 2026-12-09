@@ -75,12 +75,20 @@ One feature per test. Keep arrays large relative to scalars when asserting on tr
 The data-mapping matrix (`matrix.py`) generates one program per (kind of Fortran object) x
 (mapping behaviour). Add a kind or a behaviour there and every combination is generated.
 
+`combos.py` generates every three-way combination of clauses on `target teams distribute parallel do`.
+
+A test that cannot be exercised on the machine (for example it needs two GPUs) calls
+`tk_skip('reason')` and is reported as `skipped`.
+
 ## Known gaps
 
 - The OMPT trace path for amdflang has only been exercised without a GPU (the tool loads and
   registers its callbacks). Its launch and transfer counts are unverified until run on AMD hardware.
-- Not yet covered: `interop`, `declare target link`, `allocate`/allocators, `omp_get_mapped_ptr`,
-  multiple devices, polymorphic (`class`) data, and most three-way clause combinations.
+- Not yet covered: parameterized derived types, coarrays, `target` inside host `parallel` regions with
+  several host threads, performance, and clause combinations beyond three-way on directives other than
+  `target teams distribute parallel do`. `dist_schedule` is left out of the generated combinations
+  because it already fails alone on nvfortran.
+- `basics/multiple_devices` skips itself on machines with one GPU.
 - The unified-shared-memory test needs platform support. On the first NVIDIA machine the runtime
   reported that the platform has none, so that feature is untested there rather than failed.
 - Matrix expectations follow my reading of OpenMP 5.2 (for example: mapping a derived-type variable
