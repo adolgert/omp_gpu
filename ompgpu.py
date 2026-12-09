@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parent
 TESTS = ROOT / "tests"
 BUILD = ROOT / "build"
 RESULTS = ROOT / "results"
-RUN_TIMEOUT = 120
+RUN_TIMEOUT = 60
 NOISE = re.compile(r"Wgcc-install-dir-libstdcxx")
 
 
@@ -61,7 +61,7 @@ def parse_test(path, category):
 def load_tests(filt=None):
     tests = []
     for p in sorted(TESTS.rglob("*.F90")):
-        if p.parent.name != "common":
+        if p.parent.name not in ("common", "extra"):  # extra/ holds additional compilation units
             tests.append(parse_test(p, p.parent.name))
     for p in matrix.generate(BUILD / "gen" / "matrix"):
         tests.append(parse_test(p, "matrix"))
@@ -224,7 +224,9 @@ def build_one(comp, test):
     d = comp.dir / test["id"]
     d.mkdir(parents=True, exist_ok=True)
     flags = comp.flags + test["meta"]["flags"].get(comp.id, [])
-    cmd = [comp.fc, *flags, "-I", str(comp.kit), test["path"], str(comp.kit / "tk.o"), "-o", "test.exe"]
+    # `!@ extra: extra/foo.F90` names further compilation units (modules first), relative to the test.
+    extras = [str(Path(test["path"]).parent / e) for e in str(test["meta"].get("extra", "")).split() if e != "True"]
+    cmd = [comp.fc, *flags, "-I", str(comp.kit), *extras, test["path"], str(comp.kit / "tk.o"), "-o", "test.exe"]
     exe = d / "test.exe"
     if exe.exists():
         exe.unlink()

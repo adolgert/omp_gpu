@@ -15,6 +15,59 @@
  "partial": false,
  "tests": [
   {
+   "id": "async/enter_exit_data_nowait_depend",
+   "category": "async",
+   "title": "chain of `enter data nowait`, `target nowait`, `exit data nowait` ordered by `depend`",
+   "spec": "4.5",
+   "snippet": "!$omp target enter data nowait map(to: a) depend(out: a)\n!$omp target nowait map(alloc: a) depend(inout: a)\ndo i = 1, n\n   a(i) = a(i) + real(i, dp)\nend do\n!$omp end target\n!$omp target exit data nowait map(from: a) depend(in: a)\n!$omp taskwait",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "PASS",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-mp=gpu",
+     "-Minfo=mp"
+    ],
+    "output": "tests/async/enter_exit_data_nowait_depend.F90:\nt:\n     12, !$omp parallel\n         13, Begin single region\n         24, End single region\n             Barrier\n     15, Generating target enter data map(to: a(:))\n     16, !$omp target\n         16, Generating \"nvkernel_MAIN__F1L12_1__F1L16_3\" GPU kernel\n     16, Generating map(alloc:a(:)) \n     21, Generating target exit data map(from: a(:))\n     22, Taskwait"
+   },
+   "run": {
+    "checks": [
+     {
+      "name": "chain-ran-in-order",
+      "ok": true,
+      "detail": "mismatches=0"
+     }
+    ],
+    "behaviors": [],
+    "info": {},
+    "done": true,
+    "rc": 0,
+    "timeout": false,
+    "trace": {
+     "launches": 1,
+     "h2d_bytes": 800000,
+     "d2h_bytes": 800000,
+     "h2d_count": 1,
+     "d2h_count": 1,
+     "gpu_threads": 6144
+    },
+    "trace_asserts": [
+     {
+      "expr": "launches >= 1",
+      "ok": true,
+      "actual": 1
+     }
+    ],
+    "stderr": "",
+    "stdout_other": ""
+   }
+  },
+  {
    "id": "async/nowait_async",
    "category": "async",
    "title": "`target nowait`: the host continues while the kernel runs (timed), result is ready after `taskwait`",
@@ -40,19 +93,19 @@
      {
       "name": "result-complete-after-taskwait",
       "ok": true,
-      "detail": "iterations=20266014 of 20266014"
+      "detail": "iterations=20285642 of 20285642"
      }
     ],
     "behaviors": [
      {
       "name": "host-continues-while-kernel-runs",
       "ok": true,
-      "detail": "host resumed after 3.416514E-02 s of a 1.023112E+00 s kernel"
+      "detail": "host resumed after 3.563309E-02 s of a 1.026212E+00 s kernel"
      }
     ],
     "info": {
-     "kernel_seconds": "1.023112E+00",
-     "seconds_until_host_continued": "3.416514E-02"
+     "kernel_seconds": "1.026212E+00",
+     "seconds_until_host_continued": "3.563309E-02"
     },
     "done": true,
     "rc": 0,
@@ -102,19 +155,19 @@
      {
       "name": "result-complete-after-taskwait",
       "ok": true,
-      "detail": "iterations=20457973 of 20457973"
+      "detail": "iterations=20456023 of 20456023"
      }
     ],
     "behaviors": [
      {
       "name": "host-continues-while-kernel-runs",
       "ok": true,
-      "detail": "host resumed after 3.593397E-02 s of a 1.508002E+00 s kernel"
+      "detail": "host resumed after 3.359413E-02 s of a 1.507135E+00 s kernel"
      }
     ],
     "info": {
-     "kernel_seconds": "1.508002E+00",
-     "seconds_until_host_continued": "3.593397E-02"
+     "kernel_seconds": "1.507135E+00",
+     "seconds_until_host_continued": "3.359413E-02"
     },
     "done": true,
     "rc": 0,
@@ -185,6 +238,59 @@
       "expr": "launches >= 2",
       "ok": true,
       "actual": 2
+     }
+    ],
+    "stderr": "",
+    "stdout_other": ""
+   }
+  },
+  {
+   "id": "async/update_nowait",
+   "category": "async",
+   "title": "`target update to(...) nowait` completes by `taskwait`",
+   "spec": "4.5",
+   "snippet": "!$omp target update to(a) nowait\n!$omp taskwait",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "PASS",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-mp=gpu",
+     "-Minfo=mp"
+    ],
+    "output": "tests/async/update_nowait.F90:\nt:\n     13, Generating target enter data map(to: a(:))\n     16, Generating update to(a(:))\n     17, Taskwait\n     20, !$omp target teams distribute parallel do\n         20, Generating \"nvkernel_MAIN__F1L20_2\" GPU kernel\n     20, Generating implicit map(tofrom:a(:),tot) \n     24, Generating target exit data map(delete: a(:)) finalize"
+   },
+   "run": {
+    "checks": [
+     {
+      "name": "device-has-updated-values",
+      "ok": true,
+      "detail": "2.000000E+06"
+     }
+    ],
+    "behaviors": [],
+    "info": {},
+    "done": true,
+    "rc": 0,
+    "timeout": false,
+    "trace": {
+     "launches": 1,
+     "h2d_bytes": 16000008,
+     "d2h_bytes": 8,
+     "h2d_count": 3,
+     "d2h_count": 1,
+     "gpu_threads": 1000064
+    },
+    "trace_asserts": [
+     {
+      "expr": "launches >= 1",
+      "ok": true,
+      "actual": 1
      }
     ],
     "stderr": "",
@@ -476,6 +582,69 @@
    }
   },
   {
+   "id": "data/character_data",
+   "category": "data",
+   "title": "character(1) arrays and a character(len=8) scalar map to the device and compare/assign in a kernel",
+   "spec": "4.5",
+   "snippet": "!$omp target map(to: c, tag) map(from: d) map(tofrom: cnt, tag_ok)\ndo i = 1, n\n   if (c(i) == 'a') cnt = cnt + 1\n   d(i) = achar(iachar(c(i)) - 32)\nend do\nif (tag == 'upwind') tag_ok = 1\n!$omp end target",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "PASS",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-mp=gpu",
+     "-Minfo=mp"
+    ],
+    "output": "tests/data/character_data.F90:\nt:\n     19, !$omp target\n         19, Generating \"nvkernel_MAIN__F1L19_2\" GPU kernel\n     19, Generating map(from:d(:)) \n         Generating map(tofrom:cnt) \n         Generating map(to:c(:)) \n         Generating map(tofrom:tag_ok) \n         Generating map(to:tag) "
+   },
+   "run": {
+    "checks": [
+     {
+      "name": "character-compare-on-device",
+      "ok": true,
+      "detail": "100"
+     },
+     {
+      "name": "character-assign-on-device",
+      "ok": true,
+      "detail": "mismatches=0"
+     },
+     {
+      "name": "string-compare-on-device",
+      "ok": true,
+      "detail": ""
+     }
+    ],
+    "behaviors": [],
+    "info": {},
+    "done": true,
+    "rc": 0,
+    "timeout": false,
+    "trace": {
+     "launches": 1,
+     "h2d_bytes": 2616,
+     "d2h_bytes": 2608,
+     "h2d_count": 4,
+     "d2h_count": 3,
+     "gpu_threads": 6144
+    },
+    "trace_asserts": [
+     {
+      "expr": "launches >= 1",
+      "ok": true,
+      "actual": 1
+     }
+    ],
+    "stderr": "",
+    "stdout_other": ""
+   }
+  },
+  {
    "id": "data/declare_mapper",
    "category": "data",
    "title": "`declare mapper` deep-copies a derived type's allocatable component when the variable is mapped whole",
@@ -580,6 +749,64 @@
      "gpu_threads": 0
     },
     "trace_asserts": [],
+    "stderr": "",
+    "stdout_other": ""
+   }
+  },
+  {
+   "id": "data/logical_data",
+   "category": "data",
+   "title": "logical arrays map in both directions and work as masks in a kernel",
+   "spec": "4.5",
+   "snippet": "!$omp target teams distribute parallel do map(to: mask) map(from: out) reduction(+: cnt)\ndo i = 1, n\n   if (mask(i)) cnt = cnt + 1\n   out(i) = .not. mask(i)\nend do",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "PASS",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-mp=gpu",
+     "-Minfo=mp"
+    ],
+    "output": "tests/data/logical_data.F90:\nt:\n     16, !$omp target teams distribute parallel do\n         16, Generating \"nvkernel_MAIN__F1L16_2\" GPU kernel\n     16, Generating implicit map(tofrom:cnt) \n         Generating map(to:mask(:)) \n         Generating map(from:out(:)) "
+   },
+   "run": {
+    "checks": [
+     {
+      "name": "mask-read-on-device",
+      "ok": true,
+      "detail": "3333"
+     },
+     {
+      "name": "logical-written-on-device",
+      "ok": true,
+      "detail": "mismatches=0"
+     }
+    ],
+    "behaviors": [],
+    "info": {},
+    "done": true,
+    "rc": 0,
+    "timeout": false,
+    "trace": {
+     "launches": 1,
+     "h2d_bytes": 40004,
+     "d2h_bytes": 40004,
+     "h2d_count": 2,
+     "d2h_count": 2,
+     "gpu_threads": 10112
+    },
+    "trace_asserts": [
+     {
+      "expr": "launches >= 1",
+      "ok": true,
+      "actual": 1
+     }
+    ],
     "stderr": "",
     "stdout_other": ""
    }
@@ -1187,6 +1414,829 @@
      "gpu_threads": 0
     },
     "trace_asserts": [],
+    "stderr": "",
+    "stdout_other": ""
+   }
+  },
+  {
+   "id": "devmem/associate_ptr",
+   "category": "devmem",
+   "title": "`omp_target_associate_ptr` makes a later `map` use caller-provided device memory",
+   "spec": "5.0",
+   "snippet": "dptr = omp_target_alloc(nbytes, dev)\nrc = omp_target_associate_ptr(c_loc(a), dptr, nbytes, 0_c_size_t, dev)\n!$omp target map(alloc: a)\ndo i = 1, n\n   a(i) = 9.0_dp\nend do\n!$omp end target",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "PASS",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-mp=gpu",
+     "-Minfo=mp"
+    ],
+    "output": "tests/devmem/associate_ptr.F90:\nt:\n     23, !$omp target\n         23, Generating \"nvkernel_MAIN__F1L23_2\" GPU kernel\n     23, Generating map(alloc:a(:)) "
+   },
+   "run": {
+    "checks": [
+     {
+      "name": "associate-returns-zero",
+      "ok": true,
+      "detail": "0"
+     },
+     {
+      "name": "present-after-associate",
+      "ok": true,
+      "detail": ""
+     },
+     {
+      "name": "kernel-wrote-into-provided-memory",
+      "ok": true,
+      "detail": "back(1)=9.000000E+00"
+     },
+     {
+      "name": "host-array-untouched",
+      "ok": true,
+      "detail": ""
+     }
+    ],
+    "behaviors": [],
+    "info": {},
+    "done": true,
+    "rc": 0,
+    "timeout": false,
+    "trace": {
+     "launches": 1,
+     "h2d_bytes": 0,
+     "d2h_bytes": 80000,
+     "h2d_count": 0,
+     "d2h_count": 1,
+     "gpu_threads": 6144
+    },
+    "trace_asserts": [
+     {
+      "expr": "launches >= 1",
+      "ok": true,
+      "actual": 1
+     }
+    ],
+    "stderr": "",
+    "stdout_other": ""
+   }
+  },
+  {
+   "id": "devmem/has_device_addr",
+   "category": "devmem",
+   "title": "`has_device_addr` on `target` accepts an address obtained with `use_device_addr`",
+   "spec": "5.1",
+   "snippet": "!$omp target data map(tofrom: a) use_device_addr(a)\n!$omp target has_device_addr(a)\ndo i = 1, n\n   a(i) = a(i) + real(i, dp)\nend do\n!$omp end target\n!$omp end target data",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "COMPILE_FAIL",
+   "build": {
+    "ok": false,
+    "rc": 2,
+    "flags": [
+     "-O2",
+     "-mp=gpu",
+     "-Minfo=mp"
+    ],
+    "output": "tests/devmem/has_device_addr.F90:\nNVFORTRAN-S-0034-Syntax error at or near identifier has_device_addr (tests/devmem/has_device_addr.F90: 14)\n  0 inform,   0 warnings,   1 severes, 0 fatal for t"
+   },
+   "run": null
+  },
+  {
+   "id": "devmem/target_alloc_is_device_ptr",
+   "category": "devmem",
+   "title": "`omp_target_alloc` memory used in a kernel through `is_device_ptr` and `c_f_pointer`",
+   "spec": "5.0",
+   "snippet": "dptr = omp_target_alloc(int(8*n, c_size_t), dev)\ntot = 0.0_dp\n!$omp target is_device_ptr(dptr) map(tofrom: tot) private(v)\ncall c_f_pointer(dptr, v, [n])\ndo i = 1, n\n   v(i) = real(i, dp)\nend do\ndo i = 1, n\n   tot = tot + v(i)\nend do\n!$omp end target\ncall omp_target_free(dptr, dev)",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "COMPILE_FAIL",
+   "build": {
+    "ok": false,
+    "rc": 2,
+    "flags": [
+     "-O2",
+     "-mp=gpu",
+     "-Minfo=mp"
+    ],
+    "output": "tests/devmem/target_alloc_is_device_ptr.F90:\nt:\n     18, !$omp target\n         18, Generating \"nvkernel_MAIN__F1L18_2\" GPU kernel\n     18, Generating map(tofrom:tot) \nNVFORTRAN-S-1058-Call to NVHPC runtime function not supported - pgf90_c_f_ptr_i8 (tests/devmem/target_alloc_is_device_ptr.F90: 19)"
+   },
+   "run": null
+  },
+  {
+   "id": "devmem/target_memcpy",
+   "category": "devmem",
+   "title": "`omp_target_memcpy` host->device->host round trip through `omp_target_alloc` memory",
+   "spec": "5.0",
+   "snippet": "dptr = omp_target_alloc(nbytes, dev)\nrc1 = omp_target_memcpy(dptr, c_loc(src), nbytes, 0_c_size_t, 0_c_size_t, dev, host)\nrc2 = omp_target_memcpy(c_loc(dst), dptr, nbytes, 0_c_size_t, 0_c_size_t, host, dev)\ncall omp_target_free(dptr, dev)",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "PASS",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-mp=gpu",
+     "-Minfo=mp"
+    ],
+    "output": "tests/devmem/target_memcpy.F90:"
+   },
+   "run": {
+    "checks": [
+     {
+      "name": "memcpy-return-codes-zero",
+      "ok": true,
+      "detail": "0,0"
+     },
+     {
+      "name": "round-trip-values",
+      "ok": true,
+      "detail": "mismatches=0"
+     }
+    ],
+    "behaviors": [],
+    "info": {
+     "initial_device_number": "-1"
+    },
+    "done": true,
+    "rc": 0,
+    "timeout": false,
+    "trace": {
+     "launches": 0,
+     "h2d_bytes": 80000,
+     "d2h_bytes": 80000,
+     "h2d_count": 1,
+     "d2h_count": 1,
+     "gpu_threads": 0
+    },
+    "trace_asserts": [],
+    "stderr": "",
+    "stdout_other": ""
+   }
+  },
+  {
+   "id": "interactions/collapse_reduction",
+   "category": "interactions",
+   "title": "`collapse(3)` together with `reduction(+)` and `reduction(max)` (residual norm pattern)",
+   "spec": "4.5",
+   "snippet": "!$omp target teams distribute parallel do collapse(3) map(to: q) reduction(+: s) reduction(max: vmax)\ndo k = 1, nk\n   do j = 1, nj\n      do i = 1, ni\n         s = s + q(i, j, k)\n         vmax = max(vmax, q(i, j, k))\n      end do\n   end do\nend do",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "PASS",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-mp=gpu",
+     "-Minfo=mp"
+    ],
+    "output": "tests/interactions/collapse_reduction.F90:\nt:\n     22, !$omp target teams distribute parallel do\n         22, Generating \"nvkernel_MAIN__F1L22_2\" GPU kernel\n     22, Generating map(to:q(:,:,:)) \n         Generating implicit map(tofrom:vmax,s) "
+   },
+   "run": {
+    "checks": [
+     {
+      "name": "sum",
+      "ok": true,
+      "detail": "device=1.992000E+06 host=1.992000E+06"
+     },
+     {
+      "name": "max",
+      "ok": true,
+      "detail": "1.600000E+02"
+     }
+    ],
+    "behaviors": [],
+    "info": {},
+    "done": true,
+    "rc": 0,
+    "timeout": false,
+    "trace": {
+     "launches": 1,
+     "h2d_bytes": 192016,
+     "d2h_bytes": 16,
+     "h2d_count": 3,
+     "d2h_count": 2,
+     "gpu_threads": 24064
+    },
+    "trace_asserts": [
+     {
+      "expr": "launches >= 1",
+      "ok": true,
+      "actual": 1
+     }
+    ],
+    "stderr": "",
+    "stdout_other": ""
+   }
+  },
+  {
+   "id": "interactions/collapse_simd",
+   "category": "interactions",
+   "title": "`collapse(2)` with the `simd` combined form",
+   "spec": "4.5",
+   "snippet": "!$omp target teams distribute parallel do simd collapse(2) map(from: a)\ndo j = 1, nj\n   do i = 1, ni\n      a(i, j) = real(i + 1000*j, dp)\n   end do\nend do",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "PASS",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-mp=gpu",
+     "-Minfo=mp"
+    ],
+    "output": "tests/interactions/collapse_simd.F90:\nt:\n     12, !$omp target teams distribute parallel do simd\n         12, Generating \"nvkernel_MAIN__F1L12_2\" GPU kernel\n     12, Generating map(from:a(:,:)) "
+   },
+   "run": {
+    "checks": [
+     {
+      "name": "values",
+      "ok": true,
+      "detail": "mismatches=0"
+     }
+    ],
+    "behaviors": [],
+    "info": {},
+    "done": true,
+    "rc": 0,
+    "timeout": false,
+    "trace": {
+     "launches": 1,
+     "h2d_bytes": 0,
+     "d2h_bytes": 480000,
+     "h2d_count": 0,
+     "d2h_count": 1,
+     "gpu_threads": 60032
+    },
+    "trace_asserts": [
+     {
+      "expr": "launches >= 1",
+      "ok": true,
+      "actual": 1
+     }
+    ],
+    "stderr": "",
+    "stdout_other": ""
+   }
+  },
+  {
+   "id": "interactions/combined_loop_nowait",
+   "category": "interactions",
+   "title": "`nowait` on the combined `target teams distribute parallel do`, completed by `taskwait`",
+   "spec": "4.5",
+   "snippet": "!$omp target teams distribute parallel do nowait map(tofrom: a)\ndo i = 1, n\n   a(i) = real(i, dp)\nend do\n!$omp taskwait",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "PASS",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-mp=gpu",
+     "-Minfo=mp"
+    ],
+    "output": "tests/interactions/combined_loop_nowait.F90:\nt:\n     13, !$omp target teams distribute parallel do\n         13, Generating \"nvkernel_MAIN__F1L13_2\" GPU kernel\n     13, Generating map(tofrom:a(:)) \n     17, Taskwait"
+   },
+   "run": {
+    "checks": [
+     {
+      "name": "values-after-taskwait",
+      "ok": true,
+      "detail": "mismatches=0"
+     }
+    ],
+    "behaviors": [],
+    "info": {},
+    "done": true,
+    "rc": 0,
+    "timeout": false,
+    "trace": {
+     "launches": 1,
+     "h2d_bytes": 800000,
+     "d2h_bytes": 800000,
+     "h2d_count": 1,
+     "d2h_count": 1,
+     "gpu_threads": 100096
+    },
+    "trace_asserts": [
+     {
+      "expr": "launches >= 1",
+      "ok": true,
+      "actual": 1
+     }
+    ],
+    "stderr": "",
+    "stdout_other": ""
+   }
+  },
+  {
+   "id": "interactions/combined_loop_nowait_depend_chain",
+   "category": "interactions",
+   "title": "`depend` chain where the middle task is a combined `target teams distribute parallel do nowait`",
+   "spec": "4.5",
+   "snippet": "!$omp target enter data nowait map(to: a) depend(out: a)\n!$omp target teams distribute parallel do nowait depend(inout: a)\ndo i = 1, n\n   a(i) = a(i) + real(i, dp)\nend do\n!$omp target exit data nowait map(from: a) depend(in: a)\n!$omp taskwait",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "TIMEOUT",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-mp=gpu",
+     "-Minfo=mp"
+    ],
+    "output": "tests/interactions/combined_loop_nowait_depend_chain.F90:\nt:\n     13, !$omp parallel\n         14, Begin single region\n         24, End single region\n             Barrier\n     16, Generating target enter data map(to: a(:))\n     17, !$omp target teams distribute parallel do\n         17, Generating \"nvkernel_MAIN__F1L13_1__F1L17_3\" GPU kernel\n     21, Generating target exit data map(from: a(:))\n     22, Taskwait"
+   },
+   "run": {
+    "checks": [],
+    "behaviors": [],
+    "info": {},
+    "done": false,
+    "rc": -1,
+    "timeout": true,
+    "trace": {
+     "launches": 1,
+     "h2d_bytes": 800000,
+     "d2h_bytes": 800000,
+     "h2d_count": 1,
+     "d2h_count": 1,
+     "gpu_threads": 100096
+    },
+    "trace_asserts": [
+     {
+      "expr": "launches >= 1",
+      "ok": true,
+      "actual": 1
+     }
+    ],
+    "stderr": "",
+    "stdout_other": ""
+   }
+  },
+  {
+   "id": "interactions/combined_loop_nowait_omp60",
+   "category": "interactions",
+   "title": "same as combined_loop_nowait, but amdflang is given `-fopenmp-version=60` as its release notes require",
+   "spec": "4.5",
+   "snippet": "!$omp target teams distribute parallel do nowait map(tofrom: a)\ndo i = 1, n\n   a(i) = real(i, dp)\nend do\n!$omp taskwait",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "PASS",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-mp=gpu",
+     "-Minfo=mp"
+    ],
+    "output": "tests/interactions/combined_loop_nowait_omp60.F90:\nt:\n     14, !$omp target teams distribute parallel do\n         14, Generating \"nvkernel_MAIN__F1L14_2\" GPU kernel\n     14, Generating map(tofrom:a(:)) \n     18, Taskwait"
+   },
+   "run": {
+    "checks": [
+     {
+      "name": "values-after-taskwait",
+      "ok": true,
+      "detail": "mismatches=0"
+     }
+    ],
+    "behaviors": [],
+    "info": {},
+    "done": true,
+    "rc": 0,
+    "timeout": false,
+    "trace": {
+     "launches": 1,
+     "h2d_bytes": 800000,
+     "d2h_bytes": 800000,
+     "h2d_count": 1,
+     "d2h_count": 1,
+     "gpu_threads": 100096
+    },
+    "trace_asserts": [
+     {
+      "expr": "launches >= 1",
+      "ok": true,
+      "actual": 1
+     }
+    ],
+    "stderr": "",
+    "stdout_other": ""
+   }
+  },
+  {
+   "id": "interactions/data_region_across_procedures",
+   "category": "interactions",
+   "title": "data mapped in one procedure (`enter data`) is found present by a kernel in another, via assumed-shape dummies",
+   "spec": "4.5",
+   "snippet": "subroutine to_device(q)\n  real(dp), intent(in) :: q(:,:)\n  !$omp target enter data map(to: q)\nend subroutine\nsubroutine step(q)\n  real(dp), intent(inout) :: q(:,:)\n  integer :: i, j\n  !$omp target teams distribute parallel do collapse(2)\n  do j = 1, size(q, 2)\n     do i = 1, size(q, 1)\n        q(i, j) = q(i, j) + 1.0_dp\n     end do\n  end do\nend subroutine\nsubroutine from_device(q)\n  real(dp), intent(inout) :: q(:,:)\n  !$omp target exit data map(from: q)\nend subroutine",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "PASS",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-mp=gpu",
+     "-Minfo=mp"
+    ],
+    "output": "tests/interactions/data_region_across_procedures.F90:\nto_device:\n     13, Generating target enter data map(to: q(:,:))\nstep:\n     18, !$omp target teams distribute parallel do\n         18, Generating \"nvkernel_solver_step__F1L18_2\" GPU kernel\nfrom_device:\n     27, Generating target exit data map(from: q(:,:))"
+   },
+   "run": {
+    "checks": [
+     {
+      "name": "host-copy-untouched-between-steps",
+      "ok": true,
+      "detail": "q(1,1)=0.000000E+00"
+     },
+     {
+      "name": "three-steps-accumulated-on-device",
+      "ok": true,
+      "detail": "q(1,1)=3.000000E+00"
+     }
+    ],
+    "behaviors": [],
+    "info": {},
+    "done": true,
+    "rc": 0,
+    "timeout": false,
+    "trace": {
+     "launches": 3,
+     "h2d_bytes": 800000,
+     "d2h_bytes": 800000,
+     "h2d_count": 1,
+     "d2h_count": 1,
+     "gpu_threads": 100096
+    },
+    "trace_asserts": [
+     {
+      "expr": "launches >= 3",
+      "ok": true,
+      "actual": 3
+     },
+     {
+      "expr": "h2d_bytes < 1600000",
+      "ok": true,
+      "actual": 800000
+     },
+     {
+      "expr": "d2h_bytes < 1600000",
+      "ok": true,
+      "actual": 800000
+     }
+    ],
+    "stderr": "",
+    "stdout_other": ""
+   }
+  },
+  {
+   "id": "interactions/if_target_modifier",
+   "category": "interactions",
+   "title": "`if(target: cond)` on a combined loop directive selects host or device for the whole construct",
+   "spec": "4.5",
+   "snippet": "!$omp target teams distribute parallel do if(target: flag) map(from: a) reduction(.and.: all_host)\ndo i = 1, n\n   a(i) = 1.0_dp\n   all_host = all_host .and. omp_is_initial_device()\nend do",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "PASS",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-mp=gpu",
+     "-Minfo=mp"
+    ],
+    "output": "tests/interactions/if_target_modifier.F90:\nrun:\n     24, !$omp target teams distribute parallel do\n         24, Generating \"nvkernel_t_run_F1L24_2\" GPU kernel"
+   },
+   "run": {
+    "checks": [
+     {
+      "name": "if-false-runs-on-host",
+      "ok": true,
+      "detail": ""
+     },
+     {
+      "name": "if-true-runs-on-device",
+      "ok": true,
+      "detail": ""
+     },
+     {
+      "name": "values",
+      "ok": true,
+      "detail": ""
+     }
+    ],
+    "behaviors": [],
+    "info": {},
+    "done": true,
+    "rc": 0,
+    "timeout": false,
+    "trace": {
+     "launches": 1,
+     "h2d_bytes": 4,
+     "d2h_bytes": 8004,
+     "h2d_count": 1,
+     "d2h_count": 2,
+     "gpu_threads": 1024
+    },
+    "trace_asserts": [
+     {
+      "expr": "launches == 1",
+      "ok": true,
+      "actual": 1
+     }
+    ],
+    "stderr": "",
+    "stdout_other": ""
+   }
+  },
+  {
+   "id": "interactions/kitchen_sink_loop",
+   "category": "interactions",
+   "title": "one directive with collapse(2), private, firstprivate, reduction and map together",
+   "spec": "4.5",
+   "snippet": "!$omp target teams distribute parallel do collapse(2) private(tmp) firstprivate(scale) &\n!$omp&   reduction(+: s) map(to: b) map(from: a)\ndo j = 1, nj\n   do i = 1, ni\n      tmp = scale*b(i, j) + real(i, dp)\n      a(i, j) = tmp\n      s = s + tmp\n   end do\nend do",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "PASS",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-mp=gpu",
+     "-Minfo=mp"
+    ],
+    "output": "tests/interactions/kitchen_sink_loop.F90:\nt:\n     17, !$omp target teams distribute parallel do\n         17, Generating \"nvkernel_MAIN__F1L17_2\" GPU kernel\n     17, Generating map(to:b(:,:)) \n         Generating implicit map(tofrom:s) \n         Generating map(from:a(:,:)) "
+   },
+   "run": {
+    "checks": [
+     {
+      "name": "values",
+      "ok": true,
+      "detail": "mismatches=0"
+     },
+     {
+      "name": "reduction",
+      "ok": true,
+      "detail": "device=2.070000E+06 host=2.070000E+06"
+     },
+     {
+      "name": "private-not-copied-back",
+      "ok": true,
+      "detail": ""
+     }
+    ],
+    "behaviors": [],
+    "info": {},
+    "done": true,
+    "rc": 0,
+    "timeout": false,
+    "trace": {
+     "launches": 1,
+     "h2d_bytes": 160008,
+     "d2h_bytes": 160008,
+     "h2d_count": 2,
+     "d2h_count": 2,
+     "gpu_threads": 20096
+    },
+    "trace_asserts": [
+     {
+      "expr": "launches >= 1",
+      "ok": true,
+      "actual": 1
+     }
+    ],
+    "stderr": "",
+    "stdout_other": ""
+   }
+  },
+  {
+   "id": "interactions/map_section_of_component",
+   "category": "interactions",
+   "title": "`target update` of a section of an allocatable component inside persistent derived-type data",
+   "spec": "5.0",
+   "snippet": "!$omp target update from(blk%q(:, 50))",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "PASS",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-mp=gpu",
+     "-Minfo=mp"
+    ],
+    "output": "tests/interactions/map_section_of_component.F90:\nt:\n     14, Generating target enter data map(to: blk%q(:,:))\n     15, !$omp target teams distribute parallel do\n         15, Generating \"nvkernel_MAIN__F1L15_2\" GPU kernel\n     15, Generating map(alloc:blk%q(:,:)) \n         Generating implicit map(tofrom:blk) \n     22, Generating update from(blk%q(:,50))\n     26, Generating target exit data map(delete: blk%q(:,:)) finalize"
+   },
+   "run": {
+    "checks": [
+     {
+      "name": "last-column-updated",
+      "ok": true,
+      "detail": ""
+     },
+     {
+      "name": "other-columns-untouched",
+      "ok": true,
+      "detail": ""
+     }
+    ],
+    "behaviors": [],
+    "info": {},
+    "done": true,
+    "rc": 0,
+    "timeout": false,
+    "trace": {
+     "launches": 1,
+     "h2d_bytes": 40408,
+     "d2h_bytes": 1000,
+     "h2d_count": 4,
+     "d2h_count": 2,
+     "gpu_threads": 5120
+    },
+    "trace_asserts": [
+     {
+      "expr": "launches >= 1",
+      "ok": true,
+      "actual": 1
+     }
+    ],
+    "stderr": "",
+    "stdout_other": ""
+   }
+  },
+  {
+   "id": "interactions/nested_reduction_split",
+   "category": "interactions",
+   "title": "reduction carried through the split form: `target teams distribute reduction` + inner `parallel do reduction`",
+   "spec": "4.5",
+   "snippet": "!$omp target teams distribute map(to: q) reduction(+: s)\ndo j = 1, nj\n   !$omp parallel do reduction(+: s)\n   do i = 1, ni\n      s = s + q(i, j)\n   end do\nend do",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "PASS",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-mp=gpu",
+     "-Minfo=mp"
+    ],
+    "output": "tests/interactions/nested_reduction_split.F90:\nNVFORTRAN-W-0155-Passing external procedure as argument in OpenACC/OpenMP device routine context - runtime behavior may be unsupported - nvkernel_MAIN__F1L19_2__F1L21_4 (tests/interactions/nested_reduction_split.F90: 27)\nt:\n     19, !$omp target teams distribute\n         19, Generating \"nvkernel_MAIN__F1L19_2\" GPU kernel\n         21, Team private (j) located in CUDA shared memory\n     19, Generating implicit map(tofrom:s) \n         Generating map(to:q(:,:)) "
+   },
+   "run": {
+    "checks": [
+     {
+      "name": "sum",
+      "ok": true,
+      "detail": "device=3.000110E+05 host=3.000110E+05"
+     }
+    ],
+    "behaviors": [],
+    "info": {},
+    "done": true,
+    "rc": 0,
+    "timeout": false,
+    "trace": {
+     "launches": 1,
+     "h2d_bytes": 800008,
+     "d2h_bytes": 8,
+     "h2d_count": 2,
+     "d2h_count": 1,
+     "gpu_threads": 25600
+    },
+    "trace_asserts": [
+     {
+      "expr": "launches >= 1",
+      "ok": true,
+      "actual": 1
+     }
+    ],
+    "stderr": "",
+    "stdout_other": ""
+   }
+  },
+  {
+   "id": "interactions/nowait_depend_map_always",
+   "category": "interactions",
+   "title": "`nowait` + `depend` + `map(always, ...)` on data already present in a `target data` region",
+   "spec": "4.5",
+   "snippet": "!$omp target nowait depend(out: b) map(always, to: a) map(alloc: b)\ndo i = 1, n\n   b(i) = a(i) + 1.0_dp\nend do\n!$omp end target\n!$omp target nowait depend(in: b) map(always, from: b)\ndo i = 1, n\n   b(i) = 2.0_dp*b(i)\nend do\n!$omp end target",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "COMPILE_FAIL",
+   "build": {
+    "ok": false,
+    "rc": 2,
+    "flags": [
+     "-O2",
+     "-mp=gpu",
+     "-Minfo=mp"
+    ],
+    "output": "tests/interactions/nowait_depend_map_always.F90:\nNVFORTRAN-S-1206-OpenMP GPU - 'target' is used with map-type 'out' that is other than 'to', 'from', 'tofrom',or 'alloc' (tests/interactions/nowait_depend_map_always.F90: 17)\nNVFORTRAN-S-0155-map-type must be specified.  (tests/interactions/nowait_depend_map_always.F90: 17)\nNVFORTRAN-S-1206-OpenMP GPU - 'target' is used with map-type 'in' that is other than 'to', 'from', 'tofrom',or 'alloc' (tests/interactions/nowait_depend_map_always.F90: 22)\nNVFORTRAN-S-0155-map-type must be specified.  (tests/interactions/nowait_depend_map_always.F90: 22)\n  0 inform,   0 warnings,   4 severes, 0 fatal for t"
+   },
+   "run": null
+  },
+  {
+   "id": "interactions/target_data_if",
+   "category": "interactions",
+   "title": "`target data if(cond)`: when false no device copy is kept, so an inner `target` maps and copies back itself",
+   "spec": "4.5",
+   "snippet": "!$omp target data if(flag) map(tofrom: a)\n!$omp target map(tofrom: a)\ndo i = 1, n\n   a(i) = a(i) + 1.0_dp\nend do\n!$omp end target",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "PASS",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-mp=gpu",
+     "-Minfo=mp"
+    ],
+    "output": "tests/interactions/target_data_if.F90:\nt:\n     15, !$omp target\n         14, Generating map(tofrom:a(:)) \n         15, Generating \"nvkernel_MAIN__F1L15_2\" GPU kernel\n     15, Generating map(tofrom:a(:)) \n     26, !$omp target\n         25, Generating map(tofrom:a(:)) \n         26, Generating \"nvkernel_MAIN__F1L26_4\" GPU kernel\n     26, Generating map(tofrom:a(:)) "
+   },
+   "run": {
+    "checks": [
+     {
+      "name": "if-false-inner-target-copies-back-immediately",
+      "ok": true,
+      "detail": "a(1)=2.000000E+00"
+     },
+     {
+      "name": "if-true-copy-back-deferred-to-region-end",
+      "ok": true,
+      "detail": "a(1)=1.000000E+00"
+     },
+     {
+      "name": "if-true-copied-back-at-region-end",
+      "ok": true,
+      "detail": "a(1)=2.000000E+00"
+     }
+    ],
+    "behaviors": [],
+    "info": {},
+    "done": true,
+    "rc": 0,
+    "timeout": false,
+    "trace": {
+     "launches": 2,
+     "h2d_bytes": 16000,
+     "d2h_bytes": 16000,
+     "h2d_count": 2,
+     "d2h_count": 2,
+     "gpu_threads": 6144
+    },
+    "trace_asserts": [
+     {
+      "expr": "launches >= 2",
+      "ok": true,
+      "actual": 2
+     }
+    ],
     "stderr": "",
     "stdout_other": ""
    }
@@ -2673,6 +3723,87 @@
    }
   },
   {
+   "id": "procedures/declare_variant",
+   "category": "procedures",
+   "title": "`declare variant ... match(construct={target})` substitutes the variant for calls inside `target`",
+   "spec": "5.0",
+   "snippet": "function which() result(r)\n  !$omp declare variant(which_target) match(construct={target})\n  integer :: r\n  r = 1\nend function\nfunction which_target() result(r)\n  !$omp declare target\n  integer :: r\n  r = 2\nend function",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "COMPILE_FAIL",
+   "build": {
+    "ok": false,
+    "rc": 2,
+    "flags": [
+     "-O2",
+     "-mp=gpu",
+     "-Minfo=mp"
+    ],
+    "output": "tests/procedures/declare_variant.F90:\nNVFORTRAN-S-0155-Only DEVICE and IMPLEMENTATION trait sets are supported for declare variant.  (tests/procedures/declare_variant.F90: 10)\n  0 inform,   0 warnings,   1 severes, 0 fatal for which"
+   },
+   "run": null
+  },
+  {
+   "id": "procedures/declare_variant_device_kind",
+   "category": "procedures",
+   "title": "`declare variant ... match(device={kind(gpu)})` substitutes the variant when the call is compiled for the GPU",
+   "spec": "5.0",
+   "snippet": "function which() result(r)\n  !$omp declare variant(which_target) match(device={kind(gpu)})\n  integer :: r\n  r = 1\nend function\nfunction which_target() result(r)\n  !$omp declare target\n  integer :: r\n  r = 2\nend function",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "PASS",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-mp=gpu",
+     "-Minfo=mp"
+    ],
+    "output": "tests/procedures/declare_variant_device_kind.F90:\nwhich_target:\n     14, Generating device code for declare target routine\n         Generating NVIDIA GPU code\nt:\n     27, !$omp target\n         27, Generating \"nvkernel_MAIN__F1L27_2\" GPU kernel\n     27, Generating map(tofrom:in_target) "
+   },
+   "run": {
+    "checks": [
+     {
+      "name": "base-called-on-host",
+      "ok": true,
+      "detail": "returned 1"
+     },
+     {
+      "name": "variant-called-inside-target",
+      "ok": true,
+      "detail": "returned 2"
+     }
+    ],
+    "behaviors": [],
+    "info": {},
+    "done": true,
+    "rc": 0,
+    "timeout": false,
+    "trace": {
+     "launches": 1,
+     "h2d_bytes": 4,
+     "d2h_bytes": 4,
+     "h2d_count": 1,
+     "d2h_count": 1,
+     "gpu_threads": 6144
+    },
+    "trace_asserts": [
+     {
+      "expr": "launches >= 1",
+      "ok": true,
+      "actual": 1
+     }
+    ],
+    "stderr": "",
+    "stdout_other": ""
+   }
+  },
+  {
    "id": "procedures/implicit_declare_target",
    "category": "procedures",
    "title": "module function with NO `declare target` called from a kernel (relies on implicit declare target)",
@@ -2888,6 +4019,140 @@
    }
   },
   {
+   "id": "procedures/separate_unit_declare_target",
+   "category": "procedures",
+   "title": "kernel calls a `declare target` module function compiled in a different source file",
+   "spec": "4.5",
+   "snippet": "! other file:  function pressure_dt(rho, e) ...  !$omp declare target\n!$omp target teams distribute parallel do map(from: p)\ndo i = 1, n\n   p(i) = pressure_dt(real(i, dp), 2.0_dp)\nend do",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "PASS",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-mp=gpu",
+     "-Minfo=mp"
+    ],
+    "output": "tests/procedures/extra/eos_declared.F90:\npressure_dt:\n      4, Generating device code for declare target routine\n         Generating NVIDIA GPU code\ntests/procedures/separate_unit_declare_target.F90:\nt:\n     14, !$omp target teams distribute parallel do\n         14, Generating \"nvkernel_MAIN__F1L14_2\" GPU kernel\n     14, Generating map(from:p(:)) "
+   },
+   "run": {
+    "checks": [
+     {
+      "name": "values",
+      "ok": true,
+      "detail": "mismatches=0"
+     }
+    ],
+    "behaviors": [],
+    "info": {},
+    "done": true,
+    "rc": 0,
+    "timeout": false,
+    "trace": {
+     "launches": 1,
+     "h2d_bytes": 0,
+     "d2h_bytes": 80000,
+     "h2d_count": 0,
+     "d2h_count": 1,
+     "gpu_threads": 10112
+    },
+    "trace_asserts": [
+     {
+      "expr": "launches >= 1",
+      "ok": true,
+      "actual": 1
+     }
+    ],
+    "stderr": "",
+    "stdout_other": ""
+   }
+  },
+  {
+   "id": "procedures/separate_unit_module_var",
+   "category": "procedures",
+   "title": "`declare target` module variable and its accessor live in a different source file",
+   "spec": "4.5",
+   "snippet": "!$omp target update to(gamma_x)\n!$omp target map(tofrom: seen)\nseen = gm1_x()\n!$omp end target",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "PASS",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-mp=gpu",
+     "-Minfo=mp"
+    ],
+    "output": "tests/procedures/extra/gas_var.F90:\ngm1_x:\n      6, Generating device code for declare target routine\n         Generating NVIDIA GPU code\ntests/procedures/separate_unit_module_var.F90:\nt:\n     11, !$omp target\n         11, Generating \"nvkernel_MAIN__F1L11_2\" GPU kernel\n     11, Generating map(tofrom:seen) \n     17, Generating update to(gamma_x)\n     18, !$omp target\n         18, Generating \"nvkernel_MAIN__F1L18_4\" GPU kernel\n     18, Generating map(tofrom:seen) "
+   },
+   "run": {
+    "checks": [
+     {
+      "name": "static-initial-value-on-device",
+      "ok": true,
+      "detail": "4.000000E-01"
+     },
+     {
+      "name": "update-to-refreshes-device-copy",
+      "ok": true,
+      "detail": "6.000000E-01"
+     }
+    ],
+    "behaviors": [],
+    "info": {},
+    "done": true,
+    "rc": 0,
+    "timeout": false,
+    "trace": {
+     "launches": 2,
+     "h2d_bytes": 32,
+     "d2h_bytes": 16,
+     "h2d_count": 4,
+     "d2h_count": 2,
+     "gpu_threads": 6144
+    },
+    "trace_asserts": [
+     {
+      "expr": "launches >= 2",
+      "ok": true,
+      "actual": 2
+     }
+    ],
+    "stderr": "",
+    "stdout_other": ""
+   }
+  },
+  {
+   "id": "procedures/separate_unit_no_declare_target",
+   "category": "procedures",
+   "title": "kernel calls a module function from a different source file that has NO `declare target`",
+   "spec": "5.0",
+   "snippet": "! other file:  function pressure_plain(rho, e) ...  (no OpenMP directive)\n!$omp target teams distribute parallel do map(from: p)\ndo i = 1, n\n   p(i) = pressure_plain(real(i, dp), 2.0_dp)\nend do",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "COMPILE_FAIL",
+   "build": {
+    "ok": false,
+    "rc": 2,
+    "flags": [
+     "-O2",
+     "-mp=gpu",
+     "-Minfo=mp"
+    ],
+    "output": "tests/procedures/extra/eos_plain.F90:\ntests/procedures/separate_unit_no_declare_target.F90:\nt:\n     14, !$omp target teams distribute parallel do\n         14, Generating \"nvkernel_MAIN__F1L14_2\" GPU kernel\n     14, Generating map(from:p(:)) \nnvlink error   : Undefined reference to 'eos_plain_pressure_plain_' in '/tmp/nvfortranaiaMa_SyByYZ.o'\npgacclnk: child process exit status 2: /opt/nvidia/hpc_sdk/Linux_x86_64/26.11/compilers/bin/tools/nvdd"
+   },
+   "run": null
+  },
+  {
    "id": "procedures/workshare",
    "category": "procedures",
    "title": "`parallel workshare` nested in `target` runs whole-array assignment on the device",
@@ -2937,6 +4202,64 @@
      }
     ],
     "stderr": "",
+    "stdout_other": ""
+   }
+  },
+  {
+   "id": "usm/requires_unified_shared_memory",
+   "category": "usm",
+   "title": "`requires unified_shared_memory`: device reads host memory directly, no copies (trace + addresses)",
+   "spec": "5.0",
+   "snippet": "!$omp requires unified_shared_memory",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "CRASH",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-mp=gpu",
+     "-Minfo=mp",
+     "-gpu=mem:unified"
+    ],
+    "output": "tests/usm/requires_unified_shared_memory.F90:\nt:\n     27, Generating map(to:a(:),fixed(:)) \n     33, !$omp target\n         30, Generating map(to:fixed(:),a(:)) \n         33, Generating \"nvkernel_MAIN__F1L33_2\" GPU kernel\n     33, Generating implicit map(tofrom:a(:),fixed(:)) \n         Generating map(tofrom:seen_fixed,seen) "
+   },
+   "run": {
+    "checks": [],
+    "behaviors": [],
+    "info": {},
+    "done": false,
+    "rc": 1,
+    "timeout": false,
+    "trace": {
+     "launches": 0,
+     "h2d_bytes": 0,
+     "d2h_bytes": 0,
+     "h2d_count": 0,
+     "d2h_count": 0,
+     "gpu_threads": 0
+    },
+    "trace_asserts": [
+     {
+      "expr": "launches >= 1",
+      "ok": false,
+      "actual": 0
+     },
+     {
+      "expr": "h2d_bytes < 800000",
+      "ok": true,
+      "actual": 0
+     },
+     {
+      "expr": "d2h_bytes < 800000",
+      "ok": true,
+      "actual": 0
+     }
+    ],
+    "stderr": "Accelerator Fatal Error: The application was compiled with -gpu=unified, but this platform does not support Unified Memory.\nPlease consult the NVIDIA HPC Compilers User's Guide for details.",
     "stdout_other": ""
    }
   },
@@ -5785,6 +7108,1274 @@
      "h2d_bytes": 8136,
      "d2h_bytes": 8008,
      "h2d_count": 3,
+     "d2h_count": 2,
+     "gpu_threads": 6144
+    },
+    "trace_asserts": [],
+    "stderr": "",
+    "stdout_other": ""
+   }
+  },
+  {
+   "id": "matrix/alloc_1d_integer__to",
+   "category": "matrix",
+   "title": "map(to:) sends host values to the device and does not copy device writes back: allocatable integer array",
+   "spec": "4.5",
+   "snippet": "!$omp target map(to: a) map(tofrom: tot)\ndo i = 1, n\n   tot = tot + real(a(i), dp)\n   a(i) = int(-1.0_dp)\nend do\n!$omp end target",
+   "kind": "alloc_1d_integer",
+   "oracle": "to",
+   "item": "a",
+   "decl": "integer, allocatable :: a(:)",
+   "status": "PASS",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-mp=gpu",
+     "-Minfo=mp"
+    ],
+    "output": "build/gen/matrix/alloc_1d_integer__to.F90:\nrun:\n     24, !$omp target\n         24, Generating \"nvkernel_m_run__F1L24_2\" GPU kernel"
+   },
+   "run": {
+    "checks": [
+     {
+      "name": "device-reads-host-values",
+      "ok": true,
+      "detail": "sum=5.005000E+05"
+     },
+     {
+      "name": "device-writes-not-copied-back",
+      "ok": true,
+      "detail": "mismatches=0"
+     }
+    ],
+    "behaviors": [],
+    "info": {},
+    "done": true,
+    "rc": 0,
+    "timeout": false,
+    "trace": {
+     "launches": 1,
+     "h2d_bytes": 4008,
+     "d2h_bytes": 8,
+     "h2d_count": 2,
+     "d2h_count": 1,
+     "gpu_threads": 6144
+    },
+    "trace_asserts": [],
+    "stderr": "",
+    "stdout_other": ""
+   }
+  },
+  {
+   "id": "matrix/alloc_1d_integer__from",
+   "category": "matrix",
+   "title": "map(from:) copies device values back to the host: allocatable integer array",
+   "spec": "4.5",
+   "snippet": "!$omp target map(from: a)\ndo i = 1, n\n   a(i) = int(2.0_dp*real(i,dp))\nend do\n!$omp end target",
+   "kind": "alloc_1d_integer",
+   "oracle": "from",
+   "item": "a",
+   "decl": "integer, allocatable :: a(:)",
+   "status": "PASS",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-mp=gpu",
+     "-Minfo=mp"
+    ],
+    "output": "build/gen/matrix/alloc_1d_integer__from.F90:\nrun:\n     23, !$omp target\n         23, Generating \"nvkernel_m_run__F1L23_2\" GPU kernel"
+   },
+   "run": {
+    "checks": [
+     {
+      "name": "host-receives-device-values",
+      "ok": true,
+      "detail": "mismatches=0"
+     }
+    ],
+    "behaviors": [],
+    "info": {},
+    "done": true,
+    "rc": 0,
+    "timeout": false,
+    "trace": {
+     "launches": 1,
+     "h2d_bytes": 0,
+     "d2h_bytes": 4000,
+     "h2d_count": 0,
+     "d2h_count": 1,
+     "gpu_threads": 6144
+    },
+    "trace_asserts": [],
+    "stderr": "",
+    "stdout_other": ""
+   }
+  },
+  {
+   "id": "matrix/alloc_1d_integer__tofrom",
+   "category": "matrix",
+   "title": "map(tofrom:) round-trips values: allocatable integer array",
+   "spec": "4.5",
+   "snippet": "!$omp target map(tofrom: a)\ndo i = 1, n\n   a(i) = int(real(a(i), dp) + 1.0_dp)\nend do\n!$omp end target",
+   "kind": "alloc_1d_integer",
+   "oracle": "tofrom",
+   "item": "a",
+   "decl": "integer, allocatable :: a(:)",
+   "status": "PASS",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-mp=gpu",
+     "-Minfo=mp"
+    ],
+    "output": "build/gen/matrix/alloc_1d_integer__tofrom.F90:\nrun:\n     23, !$omp target\n         23, Generating \"nvkernel_m_run__F1L23_2\" GPU kernel"
+   },
+   "run": {
+    "checks": [
+     {
+      "name": "round-trip",
+      "ok": true,
+      "detail": "mismatches=0"
+     }
+    ],
+    "behaviors": [],
+    "info": {},
+    "done": true,
+    "rc": 0,
+    "timeout": false,
+    "trace": {
+     "launches": 1,
+     "h2d_bytes": 4000,
+     "d2h_bytes": 4000,
+     "h2d_count": 1,
+     "d2h_count": 1,
+     "gpu_threads": 6144
+    },
+    "trace_asserts": [],
+    "stderr": "",
+    "stdout_other": ""
+   }
+  },
+  {
+   "id": "matrix/alloc_1d_integer__alloc_update",
+   "category": "matrix",
+   "title": "map(alloc:) transfers nothing; target update to/from moves data on request: allocatable integer array",
+   "spec": "4.5",
+   "snippet": "!$omp target data map(alloc: a)\n!$omp target map(alloc: a)\ndo i = 1, n\n   a(i) = int(3.0_dp*real(i,dp))\nend do\n!$omp end target",
+   "kind": "alloc_1d_integer",
+   "oracle": "alloc_update",
+   "item": "a",
+   "decl": "integer, allocatable :: a(:)",
+   "status": "PASS",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-mp=gpu",
+     "-Minfo=mp"
+    ],
+    "output": "build/gen/matrix/alloc_1d_integer__alloc_update.F90:\nrun:\n     25, !$omp target\n         25, Generating \"nvkernel_m_run__F1L25_2\" GPU kernel\n     46, !$omp target\n         46, Generating \"nvkernel_m_run__F1L46_4\" GPU kernel"
+   },
+   "run": {
+    "checks": [
+     {
+      "name": "host-unchanged-before-update",
+      "ok": true,
+      "detail": "mismatches=0"
+     },
+     {
+      "name": "update-from-brings-device-values",
+      "ok": true,
+      "detail": "mismatches=0"
+     },
+     {
+      "name": "update-to-sends-host-values",
+      "ok": true,
+      "detail": "sum=2.502500E+06"
+     },
+     {
+      "name": "no-copy-back-at-region-end",
+      "ok": true,
+      "detail": "mismatches=0"
+     }
+    ],
+    "behaviors": [],
+    "info": {},
+    "done": true,
+    "rc": 0,
+    "timeout": false,
+    "trace": {
+     "launches": 2,
+     "h2d_bytes": 4008,
+     "d2h_bytes": 4008,
+     "h2d_count": 2,
+     "d2h_count": 2,
+     "gpu_threads": 6144
+    },
+    "trace_asserts": [],
+    "stderr": "",
+    "stdout_other": ""
+   }
+  },
+  {
+   "id": "matrix/alloc_1d_integer__enter_exit",
+   "category": "matrix",
+   "title": "target enter data keeps a separate device copy alive until target exit data: allocatable integer array",
+   "spec": "4.5",
+   "snippet": "!$omp target enter data map(to: a)",
+   "kind": "alloc_1d_integer",
+   "oracle": "enter_exit",
+   "item": "a",
+   "decl": "integer, allocatable :: a(:)",
+   "status": "PASS",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-mp=gpu",
+     "-Minfo=mp"
+    ],
+    "output": "build/gen/matrix/alloc_1d_integer__enter_exit.F90:\nrun:\n     24, Generating target enter data map(to: a(:))\n     29, !$omp target\n         29, Generating \"nvkernel_m_run__F1L29_2\" GPU kernel\n     29, Generating map(alloc:a(:)) \n         Generating map(tofrom:tot) \n     41, Generating target exit data map(from: a(:))"
+   },
+   "run": {
+    "checks": [
+     {
+      "name": "device-copy-persists-and-is-separate",
+      "ok": true,
+      "detail": "sum=5.005000E+05"
+     },
+     {
+      "name": "host-unchanged-while-mapped",
+      "ok": true,
+      "detail": "mismatches=0"
+     },
+     {
+      "name": "exit-data-from-copies-back",
+      "ok": true,
+      "detail": "mismatches=0"
+     }
+    ],
+    "behaviors": [],
+    "info": {},
+    "done": true,
+    "rc": 0,
+    "timeout": false,
+    "trace": {
+     "launches": 1,
+     "h2d_bytes": 4008,
+     "d2h_bytes": 4008,
+     "h2d_count": 2,
+     "d2h_count": 2,
+     "gpu_threads": 6144
+    },
+    "trace_asserts": [],
+    "stderr": "",
+    "stdout_other": ""
+   }
+  },
+  {
+   "id": "matrix/alloc_1d_integer__implicit",
+   "category": "matrix",
+   "title": "no map clause: arrays are implicitly tofrom, scalars implicitly firstprivate: allocatable integer array",
+   "spec": "4.5",
+   "snippet": "!$omp target map(tofrom: tot)\ndo i = 1, n\n   tot = tot + real(a(i), dp)\n   a(i) = int(2.0_dp*real(i,dp))\nend do\n!$omp end target",
+   "kind": "alloc_1d_integer",
+   "oracle": "implicit",
+   "item": "a",
+   "decl": "integer, allocatable :: a(:)",
+   "status": "PASS",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-mp=gpu",
+     "-Minfo=mp"
+    ],
+    "output": "build/gen/matrix/alloc_1d_integer__implicit.F90:\nrun:\n     24, !$omp target\n         24, Generating \"nvkernel_m_run__F1L24_2\" GPU kernel"
+   },
+   "run": {
+    "checks": [
+     {
+      "name": "device-reads-host-values",
+      "ok": true,
+      "detail": "sum=5.005000E+05"
+     },
+     {
+      "name": "array-implicitly-tofrom",
+      "ok": true,
+      "detail": "mismatches=0"
+     }
+    ],
+    "behaviors": [],
+    "info": {},
+    "done": true,
+    "rc": 0,
+    "timeout": false,
+    "trace": {
+     "launches": 1,
+     "h2d_bytes": 4008,
+     "d2h_bytes": 4008,
+     "h2d_count": 2,
+     "d2h_count": 2,
+     "gpu_threads": 6144
+    },
+    "trace_asserts": [],
+    "stderr": "",
+    "stdout_other": ""
+   }
+  },
+  {
+   "id": "matrix/alloc_1d_integer8__to",
+   "category": "matrix",
+   "title": "map(to:) sends host values to the device and does not copy device writes back: allocatable integer(8) array",
+   "spec": "4.5",
+   "snippet": "!$omp target map(to: a) map(tofrom: tot)\ndo i = 1, n\n   tot = tot + real(a(i), dp)\n   a(i) = int(-1.0_dp, 8)\nend do\n!$omp end target",
+   "kind": "alloc_1d_integer8",
+   "oracle": "to",
+   "item": "a",
+   "decl": "integer(8), allocatable :: a(:)",
+   "status": "PASS",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-mp=gpu",
+     "-Minfo=mp"
+    ],
+    "output": "build/gen/matrix/alloc_1d_integer8__to.F90:\nrun:\n     24, !$omp target\n         24, Generating \"nvkernel_m_run__F1L24_2\" GPU kernel"
+   },
+   "run": {
+    "checks": [
+     {
+      "name": "device-reads-host-values",
+      "ok": true,
+      "detail": "sum=5.005000E+05"
+     },
+     {
+      "name": "device-writes-not-copied-back",
+      "ok": true,
+      "detail": "mismatches=0"
+     }
+    ],
+    "behaviors": [],
+    "info": {},
+    "done": true,
+    "rc": 0,
+    "timeout": false,
+    "trace": {
+     "launches": 1,
+     "h2d_bytes": 8008,
+     "d2h_bytes": 8,
+     "h2d_count": 2,
+     "d2h_count": 1,
+     "gpu_threads": 6144
+    },
+    "trace_asserts": [],
+    "stderr": "",
+    "stdout_other": ""
+   }
+  },
+  {
+   "id": "matrix/alloc_1d_integer8__from",
+   "category": "matrix",
+   "title": "map(from:) copies device values back to the host: allocatable integer(8) array",
+   "spec": "4.5",
+   "snippet": "!$omp target map(from: a)\ndo i = 1, n\n   a(i) = int(2.0_dp*real(i,dp), 8)\nend do\n!$omp end target",
+   "kind": "alloc_1d_integer8",
+   "oracle": "from",
+   "item": "a",
+   "decl": "integer(8), allocatable :: a(:)",
+   "status": "PASS",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-mp=gpu",
+     "-Minfo=mp"
+    ],
+    "output": "build/gen/matrix/alloc_1d_integer8__from.F90:\nrun:\n     23, !$omp target\n         23, Generating \"nvkernel_m_run__F1L23_2\" GPU kernel"
+   },
+   "run": {
+    "checks": [
+     {
+      "name": "host-receives-device-values",
+      "ok": true,
+      "detail": "mismatches=0"
+     }
+    ],
+    "behaviors": [],
+    "info": {},
+    "done": true,
+    "rc": 0,
+    "timeout": false,
+    "trace": {
+     "launches": 1,
+     "h2d_bytes": 0,
+     "d2h_bytes": 8000,
+     "h2d_count": 0,
+     "d2h_count": 1,
+     "gpu_threads": 6144
+    },
+    "trace_asserts": [],
+    "stderr": "",
+    "stdout_other": ""
+   }
+  },
+  {
+   "id": "matrix/alloc_1d_integer8__tofrom",
+   "category": "matrix",
+   "title": "map(tofrom:) round-trips values: allocatable integer(8) array",
+   "spec": "4.5",
+   "snippet": "!$omp target map(tofrom: a)\ndo i = 1, n\n   a(i) = int(real(a(i), dp) + 1.0_dp, 8)\nend do\n!$omp end target",
+   "kind": "alloc_1d_integer8",
+   "oracle": "tofrom",
+   "item": "a",
+   "decl": "integer(8), allocatable :: a(:)",
+   "status": "PASS",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-mp=gpu",
+     "-Minfo=mp"
+    ],
+    "output": "build/gen/matrix/alloc_1d_integer8__tofrom.F90:\nrun:\n     23, !$omp target\n         23, Generating \"nvkernel_m_run__F1L23_2\" GPU kernel"
+   },
+   "run": {
+    "checks": [
+     {
+      "name": "round-trip",
+      "ok": true,
+      "detail": "mismatches=0"
+     }
+    ],
+    "behaviors": [],
+    "info": {},
+    "done": true,
+    "rc": 0,
+    "timeout": false,
+    "trace": {
+     "launches": 1,
+     "h2d_bytes": 8000,
+     "d2h_bytes": 8000,
+     "h2d_count": 1,
+     "d2h_count": 1,
+     "gpu_threads": 6144
+    },
+    "trace_asserts": [],
+    "stderr": "",
+    "stdout_other": ""
+   }
+  },
+  {
+   "id": "matrix/alloc_1d_integer8__alloc_update",
+   "category": "matrix",
+   "title": "map(alloc:) transfers nothing; target update to/from moves data on request: allocatable integer(8) array",
+   "spec": "4.5",
+   "snippet": "!$omp target data map(alloc: a)\n!$omp target map(alloc: a)\ndo i = 1, n\n   a(i) = int(3.0_dp*real(i,dp), 8)\nend do\n!$omp end target",
+   "kind": "alloc_1d_integer8",
+   "oracle": "alloc_update",
+   "item": "a",
+   "decl": "integer(8), allocatable :: a(:)",
+   "status": "PASS",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-mp=gpu",
+     "-Minfo=mp"
+    ],
+    "output": "build/gen/matrix/alloc_1d_integer8__alloc_update.F90:\nrun:\n     25, !$omp target\n         25, Generating \"nvkernel_m_run__F1L25_2\" GPU kernel\n     46, !$omp target\n         46, Generating \"nvkernel_m_run__F1L46_4\" GPU kernel"
+   },
+   "run": {
+    "checks": [
+     {
+      "name": "host-unchanged-before-update",
+      "ok": true,
+      "detail": "mismatches=0"
+     },
+     {
+      "name": "update-from-brings-device-values",
+      "ok": true,
+      "detail": "mismatches=0"
+     },
+     {
+      "name": "update-to-sends-host-values",
+      "ok": true,
+      "detail": "sum=2.502500E+06"
+     },
+     {
+      "name": "no-copy-back-at-region-end",
+      "ok": true,
+      "detail": "mismatches=0"
+     }
+    ],
+    "behaviors": [],
+    "info": {},
+    "done": true,
+    "rc": 0,
+    "timeout": false,
+    "trace": {
+     "launches": 2,
+     "h2d_bytes": 8008,
+     "d2h_bytes": 8008,
+     "h2d_count": 2,
+     "d2h_count": 2,
+     "gpu_threads": 6144
+    },
+    "trace_asserts": [],
+    "stderr": "",
+    "stdout_other": ""
+   }
+  },
+  {
+   "id": "matrix/alloc_1d_integer8__enter_exit",
+   "category": "matrix",
+   "title": "target enter data keeps a separate device copy alive until target exit data: allocatable integer(8) array",
+   "spec": "4.5",
+   "snippet": "!$omp target enter data map(to: a)",
+   "kind": "alloc_1d_integer8",
+   "oracle": "enter_exit",
+   "item": "a",
+   "decl": "integer(8), allocatable :: a(:)",
+   "status": "PASS",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-mp=gpu",
+     "-Minfo=mp"
+    ],
+    "output": "build/gen/matrix/alloc_1d_integer8__enter_exit.F90:\nrun:\n     24, Generating target enter data map(to: a(:))\n     29, !$omp target\n         29, Generating \"nvkernel_m_run__F1L29_2\" GPU kernel\n     29, Generating map(alloc:a(:)) \n         Generating map(tofrom:tot) \n     41, Generating target exit data map(from: a(:))"
+   },
+   "run": {
+    "checks": [
+     {
+      "name": "device-copy-persists-and-is-separate",
+      "ok": true,
+      "detail": "sum=5.005000E+05"
+     },
+     {
+      "name": "host-unchanged-while-mapped",
+      "ok": true,
+      "detail": "mismatches=0"
+     },
+     {
+      "name": "exit-data-from-copies-back",
+      "ok": true,
+      "detail": "mismatches=0"
+     }
+    ],
+    "behaviors": [],
+    "info": {},
+    "done": true,
+    "rc": 0,
+    "timeout": false,
+    "trace": {
+     "launches": 1,
+     "h2d_bytes": 8008,
+     "d2h_bytes": 8008,
+     "h2d_count": 2,
+     "d2h_count": 2,
+     "gpu_threads": 6144
+    },
+    "trace_asserts": [],
+    "stderr": "",
+    "stdout_other": ""
+   }
+  },
+  {
+   "id": "matrix/alloc_1d_integer8__implicit",
+   "category": "matrix",
+   "title": "no map clause: arrays are implicitly tofrom, scalars implicitly firstprivate: allocatable integer(8) array",
+   "spec": "4.5",
+   "snippet": "!$omp target map(tofrom: tot)\ndo i = 1, n\n   tot = tot + real(a(i), dp)\n   a(i) = int(2.0_dp*real(i,dp), 8)\nend do\n!$omp end target",
+   "kind": "alloc_1d_integer8",
+   "oracle": "implicit",
+   "item": "a",
+   "decl": "integer(8), allocatable :: a(:)",
+   "status": "PASS",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-mp=gpu",
+     "-Minfo=mp"
+    ],
+    "output": "build/gen/matrix/alloc_1d_integer8__implicit.F90:\nrun:\n     24, !$omp target\n         24, Generating \"nvkernel_m_run__F1L24_2\" GPU kernel"
+   },
+   "run": {
+    "checks": [
+     {
+      "name": "device-reads-host-values",
+      "ok": true,
+      "detail": "sum=5.005000E+05"
+     },
+     {
+      "name": "array-implicitly-tofrom",
+      "ok": true,
+      "detail": "mismatches=0"
+     }
+    ],
+    "behaviors": [],
+    "info": {},
+    "done": true,
+    "rc": 0,
+    "timeout": false,
+    "trace": {
+     "launches": 1,
+     "h2d_bytes": 8008,
+     "d2h_bytes": 8008,
+     "h2d_count": 2,
+     "d2h_count": 2,
+     "gpu_threads": 6144
+    },
+    "trace_asserts": [],
+    "stderr": "",
+    "stdout_other": ""
+   }
+  },
+  {
+   "id": "matrix/alloc_1d_real4__to",
+   "category": "matrix",
+   "title": "map(to:) sends host values to the device and does not copy device writes back: allocatable real(4) array",
+   "spec": "4.5",
+   "snippet": "!$omp target map(to: a) map(tofrom: tot)\ndo i = 1, n\n   tot = tot + real(a(i), dp)\n   a(i) = real(-1.0_dp, 4)\nend do\n!$omp end target",
+   "kind": "alloc_1d_real4",
+   "oracle": "to",
+   "item": "a",
+   "decl": "real(4), allocatable :: a(:)",
+   "status": "PASS",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-mp=gpu",
+     "-Minfo=mp"
+    ],
+    "output": "build/gen/matrix/alloc_1d_real4__to.F90:\nrun:\n     24, !$omp target\n         24, Generating \"nvkernel_m_run__F1L24_2\" GPU kernel"
+   },
+   "run": {
+    "checks": [
+     {
+      "name": "device-reads-host-values",
+      "ok": true,
+      "detail": "sum=5.005000E+05"
+     },
+     {
+      "name": "device-writes-not-copied-back",
+      "ok": true,
+      "detail": "mismatches=0"
+     }
+    ],
+    "behaviors": [],
+    "info": {},
+    "done": true,
+    "rc": 0,
+    "timeout": false,
+    "trace": {
+     "launches": 1,
+     "h2d_bytes": 4008,
+     "d2h_bytes": 8,
+     "h2d_count": 2,
+     "d2h_count": 1,
+     "gpu_threads": 6144
+    },
+    "trace_asserts": [],
+    "stderr": "",
+    "stdout_other": ""
+   }
+  },
+  {
+   "id": "matrix/alloc_1d_real4__from",
+   "category": "matrix",
+   "title": "map(from:) copies device values back to the host: allocatable real(4) array",
+   "spec": "4.5",
+   "snippet": "!$omp target map(from: a)\ndo i = 1, n\n   a(i) = real(2.0_dp*real(i,dp), 4)\nend do\n!$omp end target",
+   "kind": "alloc_1d_real4",
+   "oracle": "from",
+   "item": "a",
+   "decl": "real(4), allocatable :: a(:)",
+   "status": "PASS",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-mp=gpu",
+     "-Minfo=mp"
+    ],
+    "output": "build/gen/matrix/alloc_1d_real4__from.F90:\nrun:\n     23, !$omp target\n         23, Generating \"nvkernel_m_run__F1L23_2\" GPU kernel"
+   },
+   "run": {
+    "checks": [
+     {
+      "name": "host-receives-device-values",
+      "ok": true,
+      "detail": "mismatches=0"
+     }
+    ],
+    "behaviors": [],
+    "info": {},
+    "done": true,
+    "rc": 0,
+    "timeout": false,
+    "trace": {
+     "launches": 1,
+     "h2d_bytes": 0,
+     "d2h_bytes": 4000,
+     "h2d_count": 0,
+     "d2h_count": 1,
+     "gpu_threads": 6144
+    },
+    "trace_asserts": [],
+    "stderr": "",
+    "stdout_other": ""
+   }
+  },
+  {
+   "id": "matrix/alloc_1d_real4__tofrom",
+   "category": "matrix",
+   "title": "map(tofrom:) round-trips values: allocatable real(4) array",
+   "spec": "4.5",
+   "snippet": "!$omp target map(tofrom: a)\ndo i = 1, n\n   a(i) = real(real(a(i), dp) + 1.0_dp, 4)\nend do\n!$omp end target",
+   "kind": "alloc_1d_real4",
+   "oracle": "tofrom",
+   "item": "a",
+   "decl": "real(4), allocatable :: a(:)",
+   "status": "PASS",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-mp=gpu",
+     "-Minfo=mp"
+    ],
+    "output": "build/gen/matrix/alloc_1d_real4__tofrom.F90:\nrun:\n     23, !$omp target\n         23, Generating \"nvkernel_m_run__F1L23_2\" GPU kernel"
+   },
+   "run": {
+    "checks": [
+     {
+      "name": "round-trip",
+      "ok": true,
+      "detail": "mismatches=0"
+     }
+    ],
+    "behaviors": [],
+    "info": {},
+    "done": true,
+    "rc": 0,
+    "timeout": false,
+    "trace": {
+     "launches": 1,
+     "h2d_bytes": 4000,
+     "d2h_bytes": 4000,
+     "h2d_count": 1,
+     "d2h_count": 1,
+     "gpu_threads": 6144
+    },
+    "trace_asserts": [],
+    "stderr": "",
+    "stdout_other": ""
+   }
+  },
+  {
+   "id": "matrix/alloc_1d_real4__alloc_update",
+   "category": "matrix",
+   "title": "map(alloc:) transfers nothing; target update to/from moves data on request: allocatable real(4) array",
+   "spec": "4.5",
+   "snippet": "!$omp target data map(alloc: a)\n!$omp target map(alloc: a)\ndo i = 1, n\n   a(i) = real(3.0_dp*real(i,dp), 4)\nend do\n!$omp end target",
+   "kind": "alloc_1d_real4",
+   "oracle": "alloc_update",
+   "item": "a",
+   "decl": "real(4), allocatable :: a(:)",
+   "status": "PASS",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-mp=gpu",
+     "-Minfo=mp"
+    ],
+    "output": "build/gen/matrix/alloc_1d_real4__alloc_update.F90:\nrun:\n     25, !$omp target\n         25, Generating \"nvkernel_m_run__F1L25_2\" GPU kernel\n     46, !$omp target\n         46, Generating \"nvkernel_m_run__F1L46_4\" GPU kernel"
+   },
+   "run": {
+    "checks": [
+     {
+      "name": "host-unchanged-before-update",
+      "ok": true,
+      "detail": "mismatches=0"
+     },
+     {
+      "name": "update-from-brings-device-values",
+      "ok": true,
+      "detail": "mismatches=0"
+     },
+     {
+      "name": "update-to-sends-host-values",
+      "ok": true,
+      "detail": "sum=2.502500E+06"
+     },
+     {
+      "name": "no-copy-back-at-region-end",
+      "ok": true,
+      "detail": "mismatches=0"
+     }
+    ],
+    "behaviors": [],
+    "info": {},
+    "done": true,
+    "rc": 0,
+    "timeout": false,
+    "trace": {
+     "launches": 2,
+     "h2d_bytes": 4008,
+     "d2h_bytes": 4008,
+     "h2d_count": 2,
+     "d2h_count": 2,
+     "gpu_threads": 6144
+    },
+    "trace_asserts": [],
+    "stderr": "",
+    "stdout_other": ""
+   }
+  },
+  {
+   "id": "matrix/alloc_1d_real4__enter_exit",
+   "category": "matrix",
+   "title": "target enter data keeps a separate device copy alive until target exit data: allocatable real(4) array",
+   "spec": "4.5",
+   "snippet": "!$omp target enter data map(to: a)",
+   "kind": "alloc_1d_real4",
+   "oracle": "enter_exit",
+   "item": "a",
+   "decl": "real(4), allocatable :: a(:)",
+   "status": "PASS",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-mp=gpu",
+     "-Minfo=mp"
+    ],
+    "output": "build/gen/matrix/alloc_1d_real4__enter_exit.F90:\nrun:\n     24, Generating target enter data map(to: a(:))\n     29, !$omp target\n         29, Generating \"nvkernel_m_run__F1L29_2\" GPU kernel\n     29, Generating map(alloc:a(:)) \n         Generating map(tofrom:tot) \n     41, Generating target exit data map(from: a(:))"
+   },
+   "run": {
+    "checks": [
+     {
+      "name": "device-copy-persists-and-is-separate",
+      "ok": true,
+      "detail": "sum=5.005000E+05"
+     },
+     {
+      "name": "host-unchanged-while-mapped",
+      "ok": true,
+      "detail": "mismatches=0"
+     },
+     {
+      "name": "exit-data-from-copies-back",
+      "ok": true,
+      "detail": "mismatches=0"
+     }
+    ],
+    "behaviors": [],
+    "info": {},
+    "done": true,
+    "rc": 0,
+    "timeout": false,
+    "trace": {
+     "launches": 1,
+     "h2d_bytes": 4008,
+     "d2h_bytes": 4008,
+     "h2d_count": 2,
+     "d2h_count": 2,
+     "gpu_threads": 6144
+    },
+    "trace_asserts": [],
+    "stderr": "",
+    "stdout_other": ""
+   }
+  },
+  {
+   "id": "matrix/alloc_1d_real4__implicit",
+   "category": "matrix",
+   "title": "no map clause: arrays are implicitly tofrom, scalars implicitly firstprivate: allocatable real(4) array",
+   "spec": "4.5",
+   "snippet": "!$omp target map(tofrom: tot)\ndo i = 1, n\n   tot = tot + real(a(i), dp)\n   a(i) = real(2.0_dp*real(i,dp), 4)\nend do\n!$omp end target",
+   "kind": "alloc_1d_real4",
+   "oracle": "implicit",
+   "item": "a",
+   "decl": "real(4), allocatable :: a(:)",
+   "status": "PASS",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-mp=gpu",
+     "-Minfo=mp"
+    ],
+    "output": "build/gen/matrix/alloc_1d_real4__implicit.F90:\nrun:\n     24, !$omp target\n         24, Generating \"nvkernel_m_run__F1L24_2\" GPU kernel"
+   },
+   "run": {
+    "checks": [
+     {
+      "name": "device-reads-host-values",
+      "ok": true,
+      "detail": "sum=5.005000E+05"
+     },
+     {
+      "name": "array-implicitly-tofrom",
+      "ok": true,
+      "detail": "mismatches=0"
+     }
+    ],
+    "behaviors": [],
+    "info": {},
+    "done": true,
+    "rc": 0,
+    "timeout": false,
+    "trace": {
+     "launches": 1,
+     "h2d_bytes": 4008,
+     "d2h_bytes": 4008,
+     "h2d_count": 2,
+     "d2h_count": 2,
+     "gpu_threads": 6144
+    },
+    "trace_asserts": [],
+    "stderr": "",
+    "stdout_other": ""
+   }
+  },
+  {
+   "id": "matrix/alloc_1d_complex__to",
+   "category": "matrix",
+   "title": "map(to:) sends host values to the device and does not copy device writes back: allocatable complex(8) array",
+   "spec": "4.5",
+   "snippet": "!$omp target map(to: a) map(tofrom: tot)\ndo i = 1, n\n   tot = tot + real(a(i), dp)\n   a(i) = cmplx(-1.0_dp, -(-1.0_dp), dp)\nend do\n!$omp end target",
+   "kind": "alloc_1d_complex",
+   "oracle": "to",
+   "item": "a",
+   "decl": "complex(dp), allocatable :: a(:)",
+   "status": "PASS",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-mp=gpu",
+     "-Minfo=mp"
+    ],
+    "output": "build/gen/matrix/alloc_1d_complex__to.F90:\nrun:\n     24, !$omp target\n         24, Generating \"nvkernel_m_run__F1L24_2\" GPU kernel"
+   },
+   "run": {
+    "checks": [
+     {
+      "name": "device-reads-host-values",
+      "ok": true,
+      "detail": "sum=5.005000E+05"
+     },
+     {
+      "name": "device-writes-not-copied-back",
+      "ok": true,
+      "detail": "mismatches=0"
+     }
+    ],
+    "behaviors": [],
+    "info": {},
+    "done": true,
+    "rc": 0,
+    "timeout": false,
+    "trace": {
+     "launches": 1,
+     "h2d_bytes": 16008,
+     "d2h_bytes": 8,
+     "h2d_count": 2,
+     "d2h_count": 1,
+     "gpu_threads": 6144
+    },
+    "trace_asserts": [],
+    "stderr": "",
+    "stdout_other": ""
+   }
+  },
+  {
+   "id": "matrix/alloc_1d_complex__from",
+   "category": "matrix",
+   "title": "map(from:) copies device values back to the host: allocatable complex(8) array",
+   "spec": "4.5",
+   "snippet": "!$omp target map(from: a)\ndo i = 1, n\n   a(i) = cmplx(2.0_dp*real(i,dp), -(2.0_dp*real(i,dp)), dp)\nend do\n!$omp end target",
+   "kind": "alloc_1d_complex",
+   "oracle": "from",
+   "item": "a",
+   "decl": "complex(dp), allocatable :: a(:)",
+   "status": "PASS",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-mp=gpu",
+     "-Minfo=mp"
+    ],
+    "output": "build/gen/matrix/alloc_1d_complex__from.F90:\nrun:\n     23, !$omp target\n         23, Generating \"nvkernel_m_run__F1L23_2\" GPU kernel"
+   },
+   "run": {
+    "checks": [
+     {
+      "name": "host-receives-device-values",
+      "ok": true,
+      "detail": "mismatches=0"
+     }
+    ],
+    "behaviors": [],
+    "info": {},
+    "done": true,
+    "rc": 0,
+    "timeout": false,
+    "trace": {
+     "launches": 1,
+     "h2d_bytes": 0,
+     "d2h_bytes": 16000,
+     "h2d_count": 0,
+     "d2h_count": 1,
+     "gpu_threads": 6144
+    },
+    "trace_asserts": [],
+    "stderr": "",
+    "stdout_other": ""
+   }
+  },
+  {
+   "id": "matrix/alloc_1d_complex__tofrom",
+   "category": "matrix",
+   "title": "map(tofrom:) round-trips values: allocatable complex(8) array",
+   "spec": "4.5",
+   "snippet": "!$omp target map(tofrom: a)\ndo i = 1, n\n   a(i) = cmplx(real(a(i), dp) + 1.0_dp, -(real(a(i), dp) + 1.0_dp), dp)\nend do\n!$omp end target",
+   "kind": "alloc_1d_complex",
+   "oracle": "tofrom",
+   "item": "a",
+   "decl": "complex(dp), allocatable :: a(:)",
+   "status": "PASS",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-mp=gpu",
+     "-Minfo=mp"
+    ],
+    "output": "build/gen/matrix/alloc_1d_complex__tofrom.F90:\nrun:\n     23, !$omp target\n         23, Generating \"nvkernel_m_run__F1L23_2\" GPU kernel"
+   },
+   "run": {
+    "checks": [
+     {
+      "name": "round-trip",
+      "ok": true,
+      "detail": "mismatches=0"
+     }
+    ],
+    "behaviors": [],
+    "info": {},
+    "done": true,
+    "rc": 0,
+    "timeout": false,
+    "trace": {
+     "launches": 1,
+     "h2d_bytes": 16000,
+     "d2h_bytes": 16000,
+     "h2d_count": 1,
+     "d2h_count": 1,
+     "gpu_threads": 6144
+    },
+    "trace_asserts": [],
+    "stderr": "",
+    "stdout_other": ""
+   }
+  },
+  {
+   "id": "matrix/alloc_1d_complex__alloc_update",
+   "category": "matrix",
+   "title": "map(alloc:) transfers nothing; target update to/from moves data on request: allocatable complex(8) array",
+   "spec": "4.5",
+   "snippet": "!$omp target data map(alloc: a)\n!$omp target map(alloc: a)\ndo i = 1, n\n   a(i) = cmplx(3.0_dp*real(i,dp), -(3.0_dp*real(i,dp)), dp)\nend do\n!$omp end target",
+   "kind": "alloc_1d_complex",
+   "oracle": "alloc_update",
+   "item": "a",
+   "decl": "complex(dp), allocatable :: a(:)",
+   "status": "PASS",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-mp=gpu",
+     "-Minfo=mp"
+    ],
+    "output": "build/gen/matrix/alloc_1d_complex__alloc_update.F90:\nrun:\n     25, !$omp target\n         25, Generating \"nvkernel_m_run__F1L25_2\" GPU kernel\n     46, !$omp target\n         46, Generating \"nvkernel_m_run__F1L46_4\" GPU kernel"
+   },
+   "run": {
+    "checks": [
+     {
+      "name": "host-unchanged-before-update",
+      "ok": true,
+      "detail": "mismatches=0"
+     },
+     {
+      "name": "update-from-brings-device-values",
+      "ok": true,
+      "detail": "mismatches=0"
+     },
+     {
+      "name": "update-to-sends-host-values",
+      "ok": true,
+      "detail": "sum=2.502500E+06"
+     },
+     {
+      "name": "no-copy-back-at-region-end",
+      "ok": true,
+      "detail": "mismatches=0"
+     }
+    ],
+    "behaviors": [],
+    "info": {},
+    "done": true,
+    "rc": 0,
+    "timeout": false,
+    "trace": {
+     "launches": 2,
+     "h2d_bytes": 16008,
+     "d2h_bytes": 16008,
+     "h2d_count": 2,
+     "d2h_count": 2,
+     "gpu_threads": 6144
+    },
+    "trace_asserts": [],
+    "stderr": "",
+    "stdout_other": ""
+   }
+  },
+  {
+   "id": "matrix/alloc_1d_complex__enter_exit",
+   "category": "matrix",
+   "title": "target enter data keeps a separate device copy alive until target exit data: allocatable complex(8) array",
+   "spec": "4.5",
+   "snippet": "!$omp target enter data map(to: a)",
+   "kind": "alloc_1d_complex",
+   "oracle": "enter_exit",
+   "item": "a",
+   "decl": "complex(dp), allocatable :: a(:)",
+   "status": "PASS",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-mp=gpu",
+     "-Minfo=mp"
+    ],
+    "output": "build/gen/matrix/alloc_1d_complex__enter_exit.F90:\nrun:\n     24, Generating target enter data map(to: a(:))\n     29, !$omp target\n         29, Generating \"nvkernel_m_run__F1L29_2\" GPU kernel\n     29, Generating map(alloc:a(:)) \n         Generating map(tofrom:tot) \n     41, Generating target exit data map(from: a(:))"
+   },
+   "run": {
+    "checks": [
+     {
+      "name": "device-copy-persists-and-is-separate",
+      "ok": true,
+      "detail": "sum=5.005000E+05"
+     },
+     {
+      "name": "host-unchanged-while-mapped",
+      "ok": true,
+      "detail": "mismatches=0"
+     },
+     {
+      "name": "exit-data-from-copies-back",
+      "ok": true,
+      "detail": "mismatches=0"
+     }
+    ],
+    "behaviors": [],
+    "info": {},
+    "done": true,
+    "rc": 0,
+    "timeout": false,
+    "trace": {
+     "launches": 1,
+     "h2d_bytes": 16008,
+     "d2h_bytes": 16008,
+     "h2d_count": 2,
+     "d2h_count": 2,
+     "gpu_threads": 6144
+    },
+    "trace_asserts": [],
+    "stderr": "",
+    "stdout_other": ""
+   }
+  },
+  {
+   "id": "matrix/alloc_1d_complex__implicit",
+   "category": "matrix",
+   "title": "no map clause: arrays are implicitly tofrom, scalars implicitly firstprivate: allocatable complex(8) array",
+   "spec": "4.5",
+   "snippet": "!$omp target map(tofrom: tot)\ndo i = 1, n\n   tot = tot + real(a(i), dp)\n   a(i) = cmplx(2.0_dp*real(i,dp), -(2.0_dp*real(i,dp)), dp)\nend do\n!$omp end target",
+   "kind": "alloc_1d_complex",
+   "oracle": "implicit",
+   "item": "a",
+   "decl": "complex(dp), allocatable :: a(:)",
+   "status": "PASS",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-mp=gpu",
+     "-Minfo=mp"
+    ],
+    "output": "build/gen/matrix/alloc_1d_complex__implicit.F90:\nrun:\n     24, !$omp target\n         24, Generating \"nvkernel_m_run__F1L24_2\" GPU kernel"
+   },
+   "run": {
+    "checks": [
+     {
+      "name": "device-reads-host-values",
+      "ok": true,
+      "detail": "sum=5.005000E+05"
+     },
+     {
+      "name": "array-implicitly-tofrom",
+      "ok": true,
+      "detail": "mismatches=0"
+     }
+    ],
+    "behaviors": [],
+    "info": {},
+    "done": true,
+    "rc": 0,
+    "timeout": false,
+    "trace": {
+     "launches": 1,
+     "h2d_bytes": 16008,
+     "d2h_bytes": 16008,
+     "h2d_count": 2,
      "d2h_count": 2,
      "gpu_threads": 6144
     },

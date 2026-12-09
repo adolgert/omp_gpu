@@ -40,6 +40,17 @@ KINDS = {
     "module_alloc": dict(desc="module-level allocatable", mod="real(dp), allocatable :: ma(:)",
                          decl="real(dp), allocatable :: ma(:)   ! module variable", setup="allocate(ma(n))",
                          item="ma", acc="ma({i})"),
+    "alloc_1d_integer": dict(desc="allocatable integer array", local="integer, allocatable :: a(:)",
+                             setup="allocate(a(n))", item="a", acc="a({i})", val="int({x})", toreal="real({x}, dp)"),
+    "alloc_1d_integer8": dict(desc="allocatable integer(8) array", local="integer(8), allocatable :: a(:)",
+                              setup="allocate(a(n))", item="a", acc="a({i})", val="int({x}, 8)",
+                              toreal="real({x}, dp)"),
+    "alloc_1d_real4": dict(desc="allocatable real(4) array", local="real(4), allocatable :: a(:)",
+                           setup="allocate(a(n))", item="a", acc="a({i})", val="real({x}, 4)",
+                           toreal="real({x}, dp)"),
+    "alloc_1d_complex": dict(desc="allocatable complex(8) array", local="complex(dp), allocatable :: a(:)",
+                             setup="allocate(a(n))", item="a", acc="a({i})", val="cmplx({x}, -({x}), dp)",
+                             toreal="real({x}, dp)"),
     "section": dict(desc="contiguous section of an allocatable", local="real(dp), allocatable :: a(:)",
                     setup="allocate(a(2*n))", item="a(501:1500)", acc="a(500+{i})", skip=("implicit",)),
     "dt_fixed_comp": dict(desc="derived type with fixed-size array component, mapped whole",
@@ -68,11 +79,11 @@ KINDS = {
 
 
 def hostset(expr):
-    return f"do i = 1, n\n   ACC(i) = {expr}\nend do"
+    return f"do i = 1, n\n   ACC(i) = VAL({expr})\nend do"
 
 
 def hostcheck(name, expr):
-    return (f"nbad = 0\ndo i = 1, n\n   if (ACC(i) /= {expr}) nbad = nbad + 1\nend do\n"
+    return (f"nbad = 0\ndo i = 1, n\n   if (ACC(i) /= VAL({expr})) nbad = nbad + 1\nend do\n"
             f"call tk_check('{name}', nbad == 0, 'mismatches='//tk_s(nbad))")
 
 
@@ -86,8 +97,8 @@ tot = 0.0_dp
 !>>>
 !$omp target map(to: ITEM) map(tofrom: tot)
 do i = 1, n
-   tot = tot + ACC(i)
-   ACC(i) = -1.0_dp
+   tot = tot + TOREAL(ACC(i))
+   ACC(i) = VAL(-1.0_dp)
 end do
 !$omp end target
 !<<<
@@ -99,7 +110,7 @@ call tk_check('device-reads-host-values', tot == {SUM}, 'sum='//tk_s(tot))
 !>>>
 !$omp target map(from: ITEM)
 do i = 1, n
-   ACC(i) = 2.0_dp*real(i,dp)
+   ACC(i) = VAL(2.0_dp*real(i,dp))
 end do
 !$omp end target
 !<<<
@@ -110,7 +121,7 @@ end do
 !>>>
 !$omp target map(tofrom: ITEM)
 do i = 1, n
-   ACC(i) = ACC(i) + 1.0_dp
+   ACC(i) = VAL(TOREAL(ACC(i)) + 1.0_dp)
 end do
 !$omp end target
 !<<<
@@ -123,7 +134,7 @@ tot = 0.0_dp
 !$omp target data map(alloc: ITEM)
 !$omp target map(alloc: ITEM)
 do i = 1, n
-   ACC(i) = 3.0_dp*real(i,dp)
+   ACC(i) = VAL(3.0_dp*real(i,dp))
 end do
 !$omp end target
 !<<<
@@ -134,8 +145,8 @@ end do
 !$omp target update to(ITEM)
 !$omp target map(alloc: ITEM) map(tofrom: tot)
 do i = 1, n
-   tot = tot + ACC(i)
-   ACC(i) = -1.0_dp
+   tot = tot + TOREAL(ACC(i))
+   ACC(i) = VAL(-1.0_dp)
 end do
 !$omp end target
 !$omp end target data
@@ -151,8 +162,8 @@ tot = 0.0_dp
 {hostset("-real(i,dp)")}
 !$omp target map(alloc: ITEM) map(tofrom: tot)
 do i = 1, n
-   tot = tot + ACC(i)
-   ACC(i) = 7.0_dp*real(i,dp)
+   tot = tot + TOREAL(ACC(i))
+   ACC(i) = VAL(7.0_dp*real(i,dp))
 end do
 !$omp end target
 call tk_check('device-copy-persists-and-is-separate', tot == {SUM}, 'sum='//tk_s(tot))
@@ -166,8 +177,8 @@ tot = 0.0_dp
 !>>>
 !$omp target map(tofrom: tot)
 do i = 1, n
-   tot = tot + ACC(i)
-   ACC(i) = 2.0_dp*real(i,dp)
+   tot = tot + TOREAL(ACC(i))
+   ACC(i) = VAL(2.0_dp*real(i,dp))
 end do
 !$omp end target
 !<<<
@@ -208,6 +219,21 @@ end program
 """
 
 
+def expand_macro(text, name, fn):
+    """Replace every NAME(arg) with fn(arg); arg may contain balanced parentheses."""
+    out, pos = [], 0
+    for m in re.finditer(r"\b" + name + r"\(", text):
+        if m.start() < pos:
+            continue
+        depth, j = 1, m.end()
+        while depth:
+            depth += {"(": 1, ")": -1}.get(text[j], 0)
+            j += 1
+        out.append(text[pos:m.start()] + fn(expand_macro(text[m.end():j - 1], name, fn)))
+        pos = j
+    return "".join(out) + text[pos:]
+
+
 def indent(text, n):
     return "\n".join((" " * n + l) if l else l for l in text.strip("\n").splitlines())
 
@@ -226,7 +252,9 @@ def generate(outdir):
                     hostcheck("scalar-implicitly-firstprivate", "real(i,dp)")
                 body = body.replace("{IMPLICIT_CHECK}", chk)
             body = body.replace("ITEM", k["item"])
-            body = re.sub(r"ACC\(([^)]*)\)", lambda m: k["acc"].format(i=m.group(1)), body)
+            body = expand_macro(body, "ACC", lambda a: k["acc"].format(i=a))
+            body = expand_macro(body, "TOREAL", lambda a: k.get("toreal", "{x}").format(x=a))
+            body = expand_macro(body, "VAL", lambda a: k.get("val", "{x}").format(x=a))
             local = k.get("local", "")
             src = TEMPLATE.format(
                 title=title, desc=k["desc"], spec="5.0" if kname.startswith("dt_") else "4.5",

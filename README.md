@@ -57,6 +57,7 @@ Put `tests/<category>/<name>.F90`. Use module `tk` (`tests/common/tk.F90`):
     !@ env: NAME=value                (optional)
     !@ host-expected                  (optional: zero launches is not a failure)
     !@ flags[amdflang]: -some-flag    (optional per-compiler flags)
+    !@ extra: extra/mod.F90           (optional further source files, compiled as separate units)
     program t
       use tk
       ...
@@ -78,8 +79,9 @@ The data-mapping matrix (`matrix.py`) generates one program per (kind of Fortran
 
 - The OMPT trace path for amdflang has only been exercised without a GPU (the tool loads and
   registers its callbacks). Its launch and transfer counts are unverified until run on AMD hardware.
-- Not yet covered: procedures in a separate compilation unit, `declare variant`, `is_device_ptr` /
-  `has_device_addr`, `omp_target_alloc` and friends, `target update nowait`, unified shared memory,
-  complex/integer/character data in the matrix, clause interactions.
+- Not yet covered: `interop`, `declare target link`, `allocate`/allocators, `omp_get_mapped_ptr`,
+  multiple devices, polymorphic (`class`) data, and most three-way clause combinations.
+- The unified-shared-memory test needs platform support. On the first NVIDIA machine the runtime
+  reported that the platform has none, so that feature is untested there rather than failed.
 - Matrix expectations follow my reading of OpenMP 5.2 (for example: mapping a derived-type variable
   also maps its allocatable components). A `WRONG` or `CRASH` there means "do not rely on this".
