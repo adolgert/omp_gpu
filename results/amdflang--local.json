@@ -1,0 +1,3523 @@
+{
+ "compiler": "amdflang",
+ "label": "local",
+ "version": "AMD flang version 24.0.0git (https://github.com/ROCm/llvm-project.git af5d6a9790939cc301486abeec5a51ee48f59c18) / Distribution: AMD AFAR drop #24.4.0 11/11/26",
+ "flags": [
+  "-O2",
+  "-fopenmp",
+  "--offload-arch=gfx90a",
+  "-fopenmp-version=52"
+ ],
+ "trace": "ompt",
+ "ran": false,
+ "device": "",
+ "probe": "@@|PROBE|0|F",
+ "date": "2026-12-08",
+ "partial": false,
+ "tests": [
+  {
+   "id": "async/nowait_async",
+   "category": "async",
+   "title": "`target nowait`: the host continues while the kernel runs (timed), result is ready after `taskwait`",
+   "spec": "4.5",
+   "snippet": "!$omp target nowait map(tofrom: x, cnt) firstprivate(n)\ndo k = 1, n\n   x = 3.7_dp*x*(1.0_dp - x)\n   cnt = cnt + 1\nend do\n!$omp end target\nt1 = omp_get_wtime()      ! asynchronous if we get here long before the kernel finishes\n!$omp taskwait\nt2 = omp_get_wtime()",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "async/nowait_async_in_parallel",
+   "category": "async",
+   "title": "`target nowait` inside `parallel`+`single`: the encountering thread continues while the kernel runs (timed)",
+   "spec": "4.5",
+   "snippet": "!$omp parallel num_threads(2)\n!$omp single\nt0 = omp_get_wtime()\n!$omp target nowait map(tofrom: x, cnt) firstprivate(n)\ndo k = 1, n\n   x = 3.7_dp*x*(1.0_dp - x)\n   cnt = cnt + 1\nend do\n!$omp end target\nt1 = omp_get_wtime()      ! asynchronous if we get here long before the kernel finishes\n!$omp taskwait\nt2 = omp_get_wtime()\n!$omp end single\n!$omp end parallel",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "async/nowait_depend_order",
+   "category": "async",
+   "title": "`depend(out:)` then `depend(in:)` on two `target nowait` regions runs them in order",
+   "spec": "4.5",
+   "snippet": "!$omp target nowait depend(out: a) map(tofrom: a) firstprivate(n) private(x)\nx = 0.3_dp\ndo k = 1, n                       ! slow first task\n   x = 3.7_dp*x*(1.0_dp - x)\nend do\na(1) = 1.0_dp + 0.0_dp*x\n!$omp end target\n!$omp target nowait depend(in: a) map(to: a) map(tofrom: b)\nb = a(1) + 1.0_dp\n!$omp end target",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "basics/device_clause",
+   "category": "basics",
+   "title": "`device` clause: default device number offloads, initial device number stays on host",
+   "spec": "5.0",
+   "snippet": "!$omp target device(dev) map(tofrom: on_host_dev)\non_host_dev = omp_is_initial_device()\n!$omp end target\n!$omp target device(host) map(tofrom: on_host_init)\non_host_init = omp_is_initial_device()\n!$omp end target",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "basics/if_clause",
+   "category": "basics",
+   "title": "`if` clause on `target` selects host or device at run time",
+   "spec": "4.5",
+   "snippet": "!$omp target if(flag) map(tofrom: on_host_false)\non_host_false = omp_is_initial_device()\n!$omp end target",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "basics/offload_basic",
+   "category": "basics",
+   "title": "`target` region executes on the GPU, not the host",
+   "spec": "4.5",
+   "snippet": "!$omp target map(tofrom: on_host)\non_host = omp_is_initial_device()\n!$omp end target",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "basics/offload_disabled_env",
+   "category": "basics",
+   "title": "OMP_TARGET_OFFLOAD=DISABLED forces host execution",
+   "spec": "5.0",
+   "snippet": "",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "basics/openmp_version",
+   "category": "basics",
+   "title": "OpenMP version the compiler claims (_OPENMP macro and openmp_version constant)",
+   "spec": "4.5",
+   "snippet": "",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "data/declare_mapper",
+   "category": "data",
+   "title": "`declare mapper` deep-copies a derived type's allocatable component when the variable is mapped whole",
+   "spec": "5.0",
+   "snippet": "!$omp declare mapper(field_t :: f) map(f, f%v)",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "data/enter_exit_refcount",
+   "category": "data",
+   "title": "reference counts: `release` decrements, `delete` removes; verified with omp_target_is_present",
+   "spec": "4.5",
+   "snippet": "!$omp target enter data map(to: a)\n!$omp target enter data map(to: a)\n!$omp target exit data map(release: a)",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "data/manual_deep_copy",
+   "category": "data",
+   "title": "manual deep copy: `enter data map(to: s)` then `map(to: s%a)` attaches the component; kernels use `s%a`",
+   "spec": "4.5",
+   "snippet": "!$omp target enter data map(to: blk)\ndo ib = 1, 4\n   !$omp target enter data map(to: blk(ib)%a)\nend do\ndo ib = 1, 4\n   !$omp target teams distribute parallel do\n   do i = 1, blk(ib)%n\n      blk(ib)%a(i) = blk(ib)%a(i) + real(i, dp)\n   end do\nend do\ndo ib = 1, 4\n   !$omp target exit data map(from: blk(ib)%a)\nend do\n!$omp target exit data map(delete: blk)",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "data/map_alloc_no_transfer",
+   "category": "data",
+   "title": "`map(alloc:)` moves no array data in either direction (checked against the runtime's transfer trace)",
+   "spec": "4.5",
+   "snippet": "!$omp target teams distribute parallel do map(alloc: a) map(tofrom: tot) reduction(+: tot)\ndo i = 1, n\n   a(i) = 2.0_dp\n   tot = tot + a(i)\nend do",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "data/map_always_and_refcount",
+   "category": "data",
+   "title": "a `map` on already-present data transfers nothing; the `always` modifier forces the transfer",
+   "spec": "4.5",
+   "snippet": "!$omp target map(always, to: a) map(tofrom: seen)\nseen = a(1)\n!$omp end target",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "data/map_present_modifier",
+   "category": "data",
+   "title": "`map(present, to:)` is accepted when the data is already on the device and uses the device copy",
+   "spec": "5.1",
+   "snippet": "!$omp target map(present, to: a) map(tofrom: seen)\nseen = a(1)\n!$omp end target",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "data/map_to_no_download",
+   "category": "data",
+   "title": "`map(to:)` uploads once and downloads nothing; `map(from:)` uploads nothing (transfer trace)",
+   "spec": "4.5",
+   "snippet": "!$omp target teams distribute parallel do map(to: a) map(from: b)\ndo i = 1, n\n   b(i) = a(i) + 1.0_dp\nend do",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "data/pointer_swap",
+   "category": "data",
+   "title": "swapping two mapped pointers on the host (time-level swap): kernels follow the new association",
+   "spec": "4.5",
+   "snippet": "tmp => p\np => q\nq => tmp\nseen_p = 0.0_dp\nseen_q = 0.0_dp\n!$omp target map(tofrom: seen_p, seen_q)\nseen_p = p(1)\nseen_q = q(n)\n!$omp end target",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "data/target_data_no_retransfer",
+   "category": "data",
+   "title": "inside `target data`, repeated kernels do not re-transfer the mapped array (transfer trace)",
+   "spec": "4.5",
+   "snippet": "!$omp target data map(tofrom: a)\ndo step = 1, 10\n   !$omp target teams distribute parallel do\n   do i = 1, n\n      a(i) = a(i) + 1.0_dp\n   end do\nend do\n!$omp end target data",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "data/update_noncontiguous_face",
+   "category": "data",
+   "title": "halo-style `target update` of a non-contiguous face `q(1,:,:)` in both directions",
+   "spec": "5.0",
+   "snippet": "!$omp target update from(q(1, :, :))",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "data/update_section",
+   "category": "data",
+   "title": "`target update from(a(lo:hi))` moves only the named contiguous section",
+   "spec": "4.5",
+   "snippet": "!$omp target update from(a(101:200))",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "data/update_strided_section",
+   "category": "data",
+   "title": "`target update from(a(1:n:2))` with a stride moves only every other element",
+   "spec": "5.0",
+   "snippet": "!$omp target update from(a(1:n:2))",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": "error: loc(\"tests/data/update_strided_section.F90\":19:23): stride cannot be specified on an array section\nerror: loc(\"tests/data/update_strided_section.F90\":19:23): stride cannot be specified on an array section"
+   },
+   "run": null
+  },
+  {
+   "id": "data/use_device_addr",
+   "category": "data",
+   "title": "`use_device_addr` exposes the device address (for GPU-aware MPI or CUDA/HIP interop)",
+   "spec": "5.0",
+   "snippet": "!$omp target data map(tofrom: a) use_device_addr(a)\ndev_ptr = c_loc(a)\n!$omp end target data",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "parallel/atomic_scatter",
+   "category": "parallel",
+   "title": "`atomic update` makes indirect-addressed accumulation (scatter) correct",
+   "spec": "4.5",
+   "snippet": "!$omp target teams distribute parallel do map(to: idx) map(tofrom: acc)\ndo i = 1, n\n   !$omp atomic update\n   acc(idx(i)) = acc(idx(i)) + 1.0_dp\nend do",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "parallel/collapse3",
+   "category": "parallel",
+   "title": "`collapse(3)` on a triple loop nest visits every cell exactly once",
+   "spec": "4.5",
+   "snippet": "!$omp target teams distribute parallel do collapse(3) map(tofrom: q, hits)\ndo k = 1, nk\n   do j = 1, nj\n      do i = 1, ni\n         q(i, j, k) = real(i + 100*j + 10000*k, dp)\n         hits(i, j, k) = hits(i, j, k) + 1\n      end do\n   end do\nend do",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "parallel/dist_schedule",
+   "category": "parallel",
+   "title": "`dist_schedule(static, 64)` is accepted and every iteration runs once",
+   "spec": "4.5",
+   "snippet": "!$omp target teams distribute parallel do dist_schedule(static, 64) map(tofrom: hits)\ndo i = 1, n\n   hits(i) = hits(i) + 1\nend do",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "parallel/num_teams",
+   "category": "parallel",
+   "title": "`num_teams(4)` limits and (ideally) sets the number of teams",
+   "spec": "4.5",
+   "snippet": "!$omp target teams num_teams(4) map(tofrom: nteams)\nif (omp_get_team_num() == 0) nteams = omp_get_num_teams()\n!$omp end target teams",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "parallel/private_work_array",
+   "category": "parallel",
+   "title": "`private` small work array per iteration, and `firstprivate` array initialised from the host",
+   "spec": "4.5",
+   "snippet": "!$omp target teams distribute parallel do private(w, k) firstprivate(w0) map(from: r, r0)\ndo i = 1, n\n   do k = 1, 5\n      w(k) = real(i*k, dp)\n   end do\n   r(i) = w(1) + w(2) + w(3) + w(4) + w(5)\n   w0(1) = w0(1) + real(i, dp)\n   r0(i) = w0(1) + w0(5)\nend do",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "parallel/reduction_array",
+   "category": "parallel",
+   "title": "`reduction(+: array)` on a small array (per-bin sums)",
+   "spec": "4.5",
+   "snippet": "!$omp target teams distribute parallel do reduction(+: bins) private(b)\ndo i = 1, n\n   b = 1 + mod(i, nb)\n   bins(b) = bins(b) + real(i, dp)\nend do",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "parallel/reduction_scalars",
+   "category": "parallel",
+   "title": "`reduction` with +, max, min, integer + and .or. on a combined target loop",
+   "spec": "4.5",
+   "snippet": "!$omp target teams distribute parallel do map(to: a) &\n!$omp&   reduction(+: s, cnt) reduction(max: vmax) reduction(min: vmin) reduction(.or.: any_neg)\ndo i = 1, n\n   s = s + a(i)\n   vmax = max(vmax, a(i))\n   vmin = min(vmin, a(i))\n   if (a(i) > 0.0_dp) cnt = cnt + 1\n   any_neg = any_neg .or. (a(i) < 0.0_dp)\nend do",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "parallel/scalar_defaults",
+   "category": "parallel",
+   "title": "scalars are firstprivate by default; `defaultmap(tofrom: scalar)` makes them shared with the host",
+   "spec": "4.5",
+   "snippet": "!$omp target defaultmap(tofrom: scalar)\ny = y + 41.0_dp\n!$omp end target",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "parallel/schedule_static_1",
+   "category": "parallel",
+   "title": "`schedule(static, 1)` on a combined target loop (commonly recommended for GPUs) runs every iteration once",
+   "spec": "4.5",
+   "snippet": "!$omp target teams distribute parallel do schedule(static, 1) map(tofrom: hits)\ndo i = 1, n\n   hits(i) = hits(i) + 1\nend do",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "parallel/schedule_static_chunk",
+   "category": "parallel",
+   "title": "`schedule(static, 4)` on a combined target loop is accepted and every iteration runs once",
+   "spec": "4.5",
+   "snippet": "!$omp target teams distribute parallel do schedule(static, 4) map(tofrom: hits)\ndo i = 1, n\n   hits(i) = hits(i) + 1\nend do",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "parallel/simd",
+   "category": "parallel",
+   "title": "`target teams distribute parallel do simd` computes correctly",
+   "spec": "4.5",
+   "snippet": "!$omp target teams distribute parallel do simd map(from: a)\ndo i = 1, n\n   a(i) = 0.5_dp*real(i, dp)\nend do",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "parallel/target_parallel_do",
+   "category": "parallel",
+   "title": "`target parallel do` (no teams) computes correctly and uses more than one thread",
+   "spec": "4.5",
+   "snippet": "!$omp target parallel do map(from: a) reduction(max: nthreads)\ndo i = 1, n\n   a(i) = 3.0_dp*real(i, dp)\n   nthreads = max(nthreads, omp_get_num_threads())\nend do",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "parallel/teams_distribute_inner_parallel_do",
+   "category": "parallel",
+   "title": "split form: `target teams distribute` outer loop with `parallel do` inner loop",
+   "spec": "4.5",
+   "snippet": "!$omp target teams distribute map(from: a) reduction(max: inner_threads)\ndo j = 1, nj\n   !$omp parallel do reduction(max: inner_threads)\n   do i = 1, ni\n      a(i, j) = real(i, dp) + 1000.0_dp*real(j, dp)\n      inner_threads = max(inner_threads, omp_get_num_threads())\n   end do\nend do",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "parallel/teams_distribute_parallel_do",
+   "category": "parallel",
+   "title": "`target teams distribute parallel do` computes correctly and really uses more than one thread",
+   "spec": "4.5",
+   "snippet": "!$omp target teams distribute parallel do map(to: b) map(from: a) reduction(max: nteams, nthreads)\ndo i = 1, n\n   a(i) = 2.0_dp*b(i) + 1.0_dp\n   nteams = max(nteams, omp_get_num_teams())\n   nthreads = max(nthreads, omp_get_num_threads())\nend do",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "parallel/teams_loop",
+   "category": "parallel",
+   "title": "`target teams loop` computes correctly",
+   "spec": "5.0",
+   "snippet": "!$omp target teams loop map(to: b) map(from: a)\ndo i = 1, n\n   a(i) = 2.0_dp*b(i) + 1.0_dp\nend do",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "parallel/thread_limit",
+   "category": "parallel",
+   "title": "`thread_limit(8)` caps threads per team",
+   "spec": "4.5",
+   "snippet": "!$omp target teams distribute parallel do thread_limit(8) map(from: a) reduction(max: nthreads)\ndo i = 1, n\n   a(i) = real(i, dp)\n   nthreads = max(nthreads, omp_get_num_threads())\nend do",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "portability/macro_in_directive",
+   "category": "portability",
+   "title": "preprocessor macros expand inside `!$omp` lines (whole directive and a function-like clause macro)",
+   "spec": "4.5",
+   "snippet": "! #define OMP_KERNEL_LOOP target teams distribute parallel do\n! #define MAP_IN(v) map(to: v)\n!$omp OMP_KERNEL_LOOP MAP_IN(b) map(from: a)\ndo i = 1, n\n   a(i) = b(i) + 1.0_dp\nend do",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "portability/macro_vendor_switch",
+   "category": "portability",
+   "title": "per-compiler directive chosen with #if on vendor macros (__NVCOMPILER / __flang__)",
+   "spec": "4.5",
+   "snippet": "#if defined(__NVCOMPILER)\n  !$omp target teams loop map(from: a)\n#elif defined(__flang__)\n  !$omp target teams distribute parallel do map(from: a)\n#else\n  !$omp target teams distribute parallel do simd map(from: a)\n#endif\n  do i = 1, n\n     a(i) = real(i, dp)\n  end do",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "portability/metadirective",
+   "category": "portability",
+   "title": "`metadirective` selecting a loop directive by `implementation={vendor(...)}`",
+   "spec": "5.0",
+   "snippet": "!$omp metadirective &\n!$omp&  when(implementation={vendor(nvidia)}: target teams loop map(from: a)) &\n!$omp&  default(target teams distribute parallel do map(from: a))\ndo i = 1, n\n   a(i) = real(i, dp)\nend do",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "COMPILE_FAIL",
+   "build": {
+    "ok": false,
+    "rc": 1,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": "tests/portability/metadirective.F90:14:11: warning: DEFAULT (variant) clause is no longer allowed on METADIRECTIVE directive since OpenMP v5.2 [-Wopenmp-deprecated]\n    !$omp&  default(target teams distribute parallel do map(from: a))\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nerror: loc(\"tests/portability/metadirective.F90\":14:19): /__w/TheRock/TheRock/compiler/amd-llvm/flang/lib/Lower/OpenMP/OpenMP.cpp:7827: not yet implemented: TARGET construct selected by METADIRECTIVE (host-eval)\nLLVM ERROR: aborting"
+   },
+   "run": null
+  },
+  {
+   "id": "portability/metadirective_in_target",
+   "category": "portability",
+   "title": "`metadirective` nested inside an explicit `target` region, selecting only the loop directive",
+   "spec": "5.0",
+   "snippet": "!$omp target map(from: a)\n!$omp metadirective &\n!$omp&  when(implementation={vendor(nvidia)}: teams loop) &\n!$omp&  default(teams distribute parallel do)\ndo i = 1, n\n   a(i) = real(i, dp)\nend do\n!$omp end target",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "COMPILE_FAIL",
+   "build": {
+    "ok": false,
+    "rc": 1,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": "tests/portability/metadirective_in_target.F90:15:11: warning: DEFAULT (variant) clause is no longer allowed on METADIRECTIVE directive since OpenMP v5.2 [-Wopenmp-deprecated]\n    !$omp&  default(teams distribute parallel do)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nerror: loc(\"tests/portability/metadirective_in_target.F90\":15:19): /__w/TheRock/TheRock/compiler/amd-llvm/flang/lib/Lower/OpenMP/OpenMP.cpp:7830: not yet implemented: data-environment construct in loop-associated METADIRECTIVE variant\nLLVM ERROR: aborting"
+   },
+   "run": null
+  },
+  {
+   "id": "procedures/array_intrinsics",
+   "category": "procedures",
+   "title": "array intrinsics on small private arrays in a kernel: matmul, dot_product, sum, maxval, array constructor",
+   "spec": "4.5",
+   "snippet": "!$omp target teams distribute parallel do private(m, v, w) map(from: r)\ndo i = 1, n\n   v = [1.0_dp, 2.0_dp, 3.0_dp]*real(i, dp)\n   m = 0.0_dp\n   m(1, 1) = 1.0_dp\n   m(2, 2) = 2.0_dp\n   m(3, 3) = 3.0_dp\n   w = matmul(m, v)\n   r(i) = sum(w) + maxval(v) + dot_product(v, v)\nend do",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "procedures/array_syntax",
+   "category": "procedures",
+   "title": "whole-array assignment inside a plain `target` region",
+   "spec": "4.5",
+   "snippet": "!$omp target map(to: b, c) map(from: a)\na(:) = b(:) + 2.0_dp*c(:)\n!$omp end target",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "procedures/associate_construct",
+   "category": "procedures",
+   "title": "`associate` construct inside a kernel loop body",
+   "spec": "4.5",
+   "snippet": "!$omp target teams distribute parallel do map(to: b) map(from: a)\ndo i = 1, n\n   associate (u => 2.0_dp*b(i))\n     a(i) = u + 1.0_dp\n   end associate\nend do",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "procedures/automatic_array_in_routine",
+   "category": "procedures",
+   "title": "device routine with an automatic (stack) work array sized by an argument, called per line",
+   "spec": "4.5",
+   "snippet": "subroutine prefix_sum(m, x, total)\n  !$omp declare target\n  integer, intent(in) :: m\n  real(dp), intent(in) :: x(m)\n  real(dp), intent(out) :: total\n  real(dp) :: work(m)          ! automatic array on the device stack\n  integer :: k\n  work(1) = x(1)\n  do k = 2, m\n     work(k) = work(k - 1) + x(k)\n  end do\n  total = work(m)\nend subroutine",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "procedures/block_construct",
+   "category": "procedures",
+   "title": "`block` construct with a local variable inside a kernel loop body",
+   "spec": "4.5",
+   "snippet": "!$omp target teams distribute parallel do map(to: b) map(from: a)\ndo i = 1, n\n   block\n     real(dp) :: tmp\n     tmp = 2.0_dp*b(i)\n     a(i) = tmp + 1.0_dp\n   end block\nend do",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "procedures/declare_target_module_proc",
+   "category": "procedures",
+   "title": "module function marked `declare target` is callable from a kernel",
+   "spec": "4.5",
+   "snippet": "function pressure(rho, e) result(p)\n  !$omp declare target\n  real(dp), intent(in) :: rho, e\n  real(dp) :: p\n  p = 0.4_dp*rho*e\nend function",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "procedures/declare_target_module_var",
+   "category": "procedures",
+   "title": "module variable with `declare target`: device copy is initialised, separate, and refreshed by `target update`",
+   "spec": "4.5",
+   "snippet": "  real(dp) :: gamma = 1.4_dp\n  !$omp declare target(gamma)\ncontains\n  function gm1() result(r)\n    !$omp declare target\n    real(dp) :: r\n    r = gamma - 1.0_dp\n  end function",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "procedures/implicit_declare_target",
+   "category": "procedures",
+   "title": "module function with NO `declare target` called from a kernel (relies on implicit declare target)",
+   "spec": "5.0",
+   "snippet": "!$omp target teams distribute parallel do map(from: p)\ndo i = 1, n\n   p(i) = pressure(real(i, dp), 2.0_dp)   ! pressure has no declare target directive\nend do",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "procedures/internal_and_elemental",
+   "category": "procedures",
+   "title": "kernel calls an internal (contained) procedure and a module elemental function",
+   "spec": "4.5",
+   "snippet": "!$omp target teams distribute parallel do map(from: r)\ndo i = 1, n\n   r(i) = sq(real(i, dp)) + half(real(i, dp))\nend do",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "procedures/math_intrinsics",
+   "category": "procedures",
+   "title": "math intrinsics in a kernel agree with the host (sqrt exp log sin cos tanh atan2 ** abs sign mod min max)",
+   "spec": "4.5",
+   "snippet": "",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "procedures/module_var_implicit",
+   "category": "procedures",
+   "title": "module scalar, module parameter and module array used directly in a kernel with no directive on them",
+   "spec": "4.5",
+   "snippet": "!$omp target teams distribute parallel do map(from: r)\ndo i = 1, n\n   r(i) = cfl*dt + coef(2)      ! cfl: parameter, dt: module scalar, coef: module array\nend do",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "procedures/workshare",
+   "category": "procedures",
+   "title": "`parallel workshare` nested in `target` runs whole-array assignment on the device",
+   "spec": "4.5",
+   "snippet": "!$omp target map(to: b, c) map(from: a)\n!$omp parallel workshare\na(:) = b(:) + 2.0_dp*c(:)\n!$omp end parallel workshare\n!$omp end target",
+   "kind": "",
+   "oracle": "",
+   "item": "",
+   "decl": "",
+   "status": "COMPILE_FAIL",
+   "build": {
+    "ok": false,
+    "rc": 1,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": "ld.lld: error: undefined symbol: __kmpc_copyprivate\n>>> referenced by /tmp/test.exe.amdgpu9.0a.gfx90a-cd6d09.img.lto.o:(__omp_offloading_10302_69090fb__QQmain_l14)\n>>> referenced by /tmp/test.exe.amdgpu9.0a.gfx90a-cd6d09.img.lto.o:(__omp_offloading_10302_69090fb__QQmain_l14)\nclang: error: ld.lld command failed with exit code 1 (use -v to see invocation)\n~/share/amd/therock-afar-24.4.0-multiarch-10.3.0-a71da8f/lib/llvm/bin/clang-linker-wrapper: error: 'clang' failed\nflang-24: error: linker command failed with exit code 1 (use -v to see invocation)"
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/scalar__to",
+   "category": "matrix",
+   "title": "map(to:) sends host values to the device and does not copy device writes back: real scalar",
+   "spec": "4.5",
+   "snippet": "!$omp target map(to: x) map(tofrom: tot)\ndo i = 1, n\n   tot = tot + x\n   x = -1.0_dp\nend do\n!$omp end target",
+   "kind": "scalar",
+   "oracle": "to",
+   "item": "x",
+   "decl": "real(dp) :: x",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/scalar__from",
+   "category": "matrix",
+   "title": "map(from:) copies device values back to the host: real scalar",
+   "spec": "4.5",
+   "snippet": "!$omp target map(from: x)\ndo i = 1, n\n   x = 2.0_dp*real(i,dp)\nend do\n!$omp end target",
+   "kind": "scalar",
+   "oracle": "from",
+   "item": "x",
+   "decl": "real(dp) :: x",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/scalar__tofrom",
+   "category": "matrix",
+   "title": "map(tofrom:) round-trips values: real scalar",
+   "spec": "4.5",
+   "snippet": "!$omp target map(tofrom: x)\ndo i = 1, n\n   x = x + 1.0_dp\nend do\n!$omp end target",
+   "kind": "scalar",
+   "oracle": "tofrom",
+   "item": "x",
+   "decl": "real(dp) :: x",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/scalar__alloc_update",
+   "category": "matrix",
+   "title": "map(alloc:) transfers nothing; target update to/from moves data on request: real scalar",
+   "spec": "4.5",
+   "snippet": "!$omp target data map(alloc: x)\n!$omp target map(alloc: x)\ndo i = 1, n\n   x = 3.0_dp*real(i,dp)\nend do\n!$omp end target",
+   "kind": "scalar",
+   "oracle": "alloc_update",
+   "item": "x",
+   "decl": "real(dp) :: x",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/scalar__enter_exit",
+   "category": "matrix",
+   "title": "target enter data keeps a separate device copy alive until target exit data: real scalar",
+   "spec": "4.5",
+   "snippet": "!$omp target enter data map(to: x)",
+   "kind": "scalar",
+   "oracle": "enter_exit",
+   "item": "x",
+   "decl": "real(dp) :: x",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/scalar__implicit",
+   "category": "matrix",
+   "title": "no map clause: arrays are implicitly tofrom, scalars implicitly firstprivate: real scalar",
+   "spec": "4.5",
+   "snippet": "!$omp target map(tofrom: tot)\ndo i = 1, n\n   tot = tot + x\n   x = 2.0_dp*real(i,dp)\nend do\n!$omp end target",
+   "kind": "scalar",
+   "oracle": "implicit",
+   "item": "x",
+   "decl": "real(dp) :: x",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/fixed_array__to",
+   "category": "matrix",
+   "title": "map(to:) sends host values to the device and does not copy device writes back: fixed-size array",
+   "spec": "4.5",
+   "snippet": "!$omp target map(to: a) map(tofrom: tot)\ndo i = 1, n\n   tot = tot + a(i)\n   a(i) = -1.0_dp\nend do\n!$omp end target",
+   "kind": "fixed_array",
+   "oracle": "to",
+   "item": "a",
+   "decl": "real(dp) :: a(1000)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/fixed_array__from",
+   "category": "matrix",
+   "title": "map(from:) copies device values back to the host: fixed-size array",
+   "spec": "4.5",
+   "snippet": "!$omp target map(from: a)\ndo i = 1, n\n   a(i) = 2.0_dp*real(i,dp)\nend do\n!$omp end target",
+   "kind": "fixed_array",
+   "oracle": "from",
+   "item": "a",
+   "decl": "real(dp) :: a(1000)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/fixed_array__tofrom",
+   "category": "matrix",
+   "title": "map(tofrom:) round-trips values: fixed-size array",
+   "spec": "4.5",
+   "snippet": "!$omp target map(tofrom: a)\ndo i = 1, n\n   a(i) = a(i) + 1.0_dp\nend do\n!$omp end target",
+   "kind": "fixed_array",
+   "oracle": "tofrom",
+   "item": "a",
+   "decl": "real(dp) :: a(1000)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/fixed_array__alloc_update",
+   "category": "matrix",
+   "title": "map(alloc:) transfers nothing; target update to/from moves data on request: fixed-size array",
+   "spec": "4.5",
+   "snippet": "!$omp target data map(alloc: a)\n!$omp target map(alloc: a)\ndo i = 1, n\n   a(i) = 3.0_dp*real(i,dp)\nend do\n!$omp end target",
+   "kind": "fixed_array",
+   "oracle": "alloc_update",
+   "item": "a",
+   "decl": "real(dp) :: a(1000)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/fixed_array__enter_exit",
+   "category": "matrix",
+   "title": "target enter data keeps a separate device copy alive until target exit data: fixed-size array",
+   "spec": "4.5",
+   "snippet": "!$omp target enter data map(to: a)",
+   "kind": "fixed_array",
+   "oracle": "enter_exit",
+   "item": "a",
+   "decl": "real(dp) :: a(1000)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/fixed_array__implicit",
+   "category": "matrix",
+   "title": "no map clause: arrays are implicitly tofrom, scalars implicitly firstprivate: fixed-size array",
+   "spec": "4.5",
+   "snippet": "!$omp target map(tofrom: tot)\ndo i = 1, n\n   tot = tot + a(i)\n   a(i) = 2.0_dp*real(i,dp)\nend do\n!$omp end target",
+   "kind": "fixed_array",
+   "oracle": "implicit",
+   "item": "a",
+   "decl": "real(dp) :: a(1000)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/alloc_1d__to",
+   "category": "matrix",
+   "title": "map(to:) sends host values to the device and does not copy device writes back: allocatable 1-D",
+   "spec": "4.5",
+   "snippet": "!$omp target map(to: a) map(tofrom: tot)\ndo i = 1, n\n   tot = tot + a(i)\n   a(i) = -1.0_dp\nend do\n!$omp end target",
+   "kind": "alloc_1d",
+   "oracle": "to",
+   "item": "a",
+   "decl": "real(dp), allocatable :: a(:)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/alloc_1d__from",
+   "category": "matrix",
+   "title": "map(from:) copies device values back to the host: allocatable 1-D",
+   "spec": "4.5",
+   "snippet": "!$omp target map(from: a)\ndo i = 1, n\n   a(i) = 2.0_dp*real(i,dp)\nend do\n!$omp end target",
+   "kind": "alloc_1d",
+   "oracle": "from",
+   "item": "a",
+   "decl": "real(dp), allocatable :: a(:)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/alloc_1d__tofrom",
+   "category": "matrix",
+   "title": "map(tofrom:) round-trips values: allocatable 1-D",
+   "spec": "4.5",
+   "snippet": "!$omp target map(tofrom: a)\ndo i = 1, n\n   a(i) = a(i) + 1.0_dp\nend do\n!$omp end target",
+   "kind": "alloc_1d",
+   "oracle": "tofrom",
+   "item": "a",
+   "decl": "real(dp), allocatable :: a(:)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/alloc_1d__alloc_update",
+   "category": "matrix",
+   "title": "map(alloc:) transfers nothing; target update to/from moves data on request: allocatable 1-D",
+   "spec": "4.5",
+   "snippet": "!$omp target data map(alloc: a)\n!$omp target map(alloc: a)\ndo i = 1, n\n   a(i) = 3.0_dp*real(i,dp)\nend do\n!$omp end target",
+   "kind": "alloc_1d",
+   "oracle": "alloc_update",
+   "item": "a",
+   "decl": "real(dp), allocatable :: a(:)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/alloc_1d__enter_exit",
+   "category": "matrix",
+   "title": "target enter data keeps a separate device copy alive until target exit data: allocatable 1-D",
+   "spec": "4.5",
+   "snippet": "!$omp target enter data map(to: a)",
+   "kind": "alloc_1d",
+   "oracle": "enter_exit",
+   "item": "a",
+   "decl": "real(dp), allocatable :: a(:)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/alloc_1d__implicit",
+   "category": "matrix",
+   "title": "no map clause: arrays are implicitly tofrom, scalars implicitly firstprivate: allocatable 1-D",
+   "spec": "4.5",
+   "snippet": "!$omp target map(tofrom: tot)\ndo i = 1, n\n   tot = tot + a(i)\n   a(i) = 2.0_dp*real(i,dp)\nend do\n!$omp end target",
+   "kind": "alloc_1d",
+   "oracle": "implicit",
+   "item": "a",
+   "decl": "real(dp), allocatable :: a(:)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/alloc_3d__to",
+   "category": "matrix",
+   "title": "map(to:) sends host values to the device and does not copy device writes back: allocatable 3-D",
+   "spec": "4.5",
+   "snippet": "!$omp target map(to: q) map(tofrom: tot)\ndo i = 1, n\n   tot = tot + q(1+mod(i-1,10), 1+mod((i-1)/10,10), 1+(i-1)/100)\n   q(1+mod(i-1,10), 1+mod((i-1)/10,10), 1+(i-1)/100) = -1.0_dp\nend do\n!$omp end target",
+   "kind": "alloc_3d",
+   "oracle": "to",
+   "item": "q",
+   "decl": "real(dp), allocatable :: q(:,:,:)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/alloc_3d__from",
+   "category": "matrix",
+   "title": "map(from:) copies device values back to the host: allocatable 3-D",
+   "spec": "4.5",
+   "snippet": "!$omp target map(from: q)\ndo i = 1, n\n   q(1+mod(i-1,10), 1+mod((i-1)/10,10), 1+(i-1)/100) = 2.0_dp*real(i,dp)\nend do\n!$omp end target",
+   "kind": "alloc_3d",
+   "oracle": "from",
+   "item": "q",
+   "decl": "real(dp), allocatable :: q(:,:,:)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/alloc_3d__tofrom",
+   "category": "matrix",
+   "title": "map(tofrom:) round-trips values: allocatable 3-D",
+   "spec": "4.5",
+   "snippet": "!$omp target map(tofrom: q)\ndo i = 1, n\n   q(1+mod(i-1,10), 1+mod((i-1)/10,10), 1+(i-1)/100) = q(1+mod(i-1,10), 1+mod((i-1)/10,10), 1+(i-1)/100) + 1.0_dp\nend do\n!$omp end target",
+   "kind": "alloc_3d",
+   "oracle": "tofrom",
+   "item": "q",
+   "decl": "real(dp), allocatable :: q(:,:,:)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/alloc_3d__alloc_update",
+   "category": "matrix",
+   "title": "map(alloc:) transfers nothing; target update to/from moves data on request: allocatable 3-D",
+   "spec": "4.5",
+   "snippet": "!$omp target data map(alloc: q)\n!$omp target map(alloc: q)\ndo i = 1, n\n   q(1+mod(i-1,10), 1+mod((i-1)/10,10), 1+(i-1)/100) = 3.0_dp*real(i,dp)\nend do\n!$omp end target",
+   "kind": "alloc_3d",
+   "oracle": "alloc_update",
+   "item": "q",
+   "decl": "real(dp), allocatable :: q(:,:,:)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/alloc_3d__enter_exit",
+   "category": "matrix",
+   "title": "target enter data keeps a separate device copy alive until target exit data: allocatable 3-D",
+   "spec": "4.5",
+   "snippet": "!$omp target enter data map(to: q)",
+   "kind": "alloc_3d",
+   "oracle": "enter_exit",
+   "item": "q",
+   "decl": "real(dp), allocatable :: q(:,:,:)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/alloc_3d__implicit",
+   "category": "matrix",
+   "title": "no map clause: arrays are implicitly tofrom, scalars implicitly firstprivate: allocatable 3-D",
+   "spec": "4.5",
+   "snippet": "!$omp target map(tofrom: tot)\ndo i = 1, n\n   tot = tot + q(1+mod(i-1,10), 1+mod((i-1)/10,10), 1+(i-1)/100)\n   q(1+mod(i-1,10), 1+mod((i-1)/10,10), 1+(i-1)/100) = 2.0_dp*real(i,dp)\nend do\n!$omp end target",
+   "kind": "alloc_3d",
+   "oracle": "implicit",
+   "item": "q",
+   "decl": "real(dp), allocatable :: q(:,:,:)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/pointer_alloc__to",
+   "category": "matrix",
+   "title": "map(to:) sends host values to the device and does not copy device writes back: pointer array, allocated through the pointer",
+   "spec": "4.5",
+   "snippet": "!$omp target map(to: p) map(tofrom: tot)\ndo i = 1, n\n   tot = tot + p(i)\n   p(i) = -1.0_dp\nend do\n!$omp end target",
+   "kind": "pointer_alloc",
+   "oracle": "to",
+   "item": "p",
+   "decl": "real(dp), pointer :: p(:)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/pointer_alloc__from",
+   "category": "matrix",
+   "title": "map(from:) copies device values back to the host: pointer array, allocated through the pointer",
+   "spec": "4.5",
+   "snippet": "!$omp target map(from: p)\ndo i = 1, n\n   p(i) = 2.0_dp*real(i,dp)\nend do\n!$omp end target",
+   "kind": "pointer_alloc",
+   "oracle": "from",
+   "item": "p",
+   "decl": "real(dp), pointer :: p(:)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/pointer_alloc__tofrom",
+   "category": "matrix",
+   "title": "map(tofrom:) round-trips values: pointer array, allocated through the pointer",
+   "spec": "4.5",
+   "snippet": "!$omp target map(tofrom: p)\ndo i = 1, n\n   p(i) = p(i) + 1.0_dp\nend do\n!$omp end target",
+   "kind": "pointer_alloc",
+   "oracle": "tofrom",
+   "item": "p",
+   "decl": "real(dp), pointer :: p(:)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/pointer_alloc__alloc_update",
+   "category": "matrix",
+   "title": "map(alloc:) transfers nothing; target update to/from moves data on request: pointer array, allocated through the pointer",
+   "spec": "4.5",
+   "snippet": "!$omp target data map(alloc: p)\n!$omp target map(alloc: p)\ndo i = 1, n\n   p(i) = 3.0_dp*real(i,dp)\nend do\n!$omp end target",
+   "kind": "pointer_alloc",
+   "oracle": "alloc_update",
+   "item": "p",
+   "decl": "real(dp), pointer :: p(:)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/pointer_alloc__enter_exit",
+   "category": "matrix",
+   "title": "target enter data keeps a separate device copy alive until target exit data: pointer array, allocated through the pointer",
+   "spec": "4.5",
+   "snippet": "!$omp target enter data map(to: p)",
+   "kind": "pointer_alloc",
+   "oracle": "enter_exit",
+   "item": "p",
+   "decl": "real(dp), pointer :: p(:)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/pointer_alloc__implicit",
+   "category": "matrix",
+   "title": "no map clause: arrays are implicitly tofrom, scalars implicitly firstprivate: pointer array, allocated through the pointer",
+   "spec": "4.5",
+   "snippet": "!$omp target map(tofrom: tot)\ndo i = 1, n\n   tot = tot + p(i)\n   p(i) = 2.0_dp*real(i,dp)\nend do\n!$omp end target",
+   "kind": "pointer_alloc",
+   "oracle": "implicit",
+   "item": "p",
+   "decl": "real(dp), pointer :: p(:)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/pointer_assoc__to",
+   "category": "matrix",
+   "title": "map(to:) sends host values to the device and does not copy device writes back: pointer associated with a target array",
+   "spec": "4.5",
+   "snippet": "!$omp target map(to: p) map(tofrom: tot)\ndo i = 1, n\n   tot = tot + p(i)\n   p(i) = -1.0_dp\nend do\n!$omp end target",
+   "kind": "pointer_assoc",
+   "oracle": "to",
+   "item": "p",
+   "decl": "real(dp), allocatable, target :: store(:);     real(dp), pointer :: p(:)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/pointer_assoc__from",
+   "category": "matrix",
+   "title": "map(from:) copies device values back to the host: pointer associated with a target array",
+   "spec": "4.5",
+   "snippet": "!$omp target map(from: p)\ndo i = 1, n\n   p(i) = 2.0_dp*real(i,dp)\nend do\n!$omp end target",
+   "kind": "pointer_assoc",
+   "oracle": "from",
+   "item": "p",
+   "decl": "real(dp), allocatable, target :: store(:);     real(dp), pointer :: p(:)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/pointer_assoc__tofrom",
+   "category": "matrix",
+   "title": "map(tofrom:) round-trips values: pointer associated with a target array",
+   "spec": "4.5",
+   "snippet": "!$omp target map(tofrom: p)\ndo i = 1, n\n   p(i) = p(i) + 1.0_dp\nend do\n!$omp end target",
+   "kind": "pointer_assoc",
+   "oracle": "tofrom",
+   "item": "p",
+   "decl": "real(dp), allocatable, target :: store(:);     real(dp), pointer :: p(:)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/pointer_assoc__alloc_update",
+   "category": "matrix",
+   "title": "map(alloc:) transfers nothing; target update to/from moves data on request: pointer associated with a target array",
+   "spec": "4.5",
+   "snippet": "!$omp target data map(alloc: p)\n!$omp target map(alloc: p)\ndo i = 1, n\n   p(i) = 3.0_dp*real(i,dp)\nend do\n!$omp end target",
+   "kind": "pointer_assoc",
+   "oracle": "alloc_update",
+   "item": "p",
+   "decl": "real(dp), allocatable, target :: store(:);     real(dp), pointer :: p(:)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/pointer_assoc__enter_exit",
+   "category": "matrix",
+   "title": "target enter data keeps a separate device copy alive until target exit data: pointer associated with a target array",
+   "spec": "4.5",
+   "snippet": "!$omp target enter data map(to: p)",
+   "kind": "pointer_assoc",
+   "oracle": "enter_exit",
+   "item": "p",
+   "decl": "real(dp), allocatable, target :: store(:);     real(dp), pointer :: p(:)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/pointer_assoc__implicit",
+   "category": "matrix",
+   "title": "no map clause: arrays are implicitly tofrom, scalars implicitly firstprivate: pointer associated with a target array",
+   "spec": "4.5",
+   "snippet": "!$omp target map(tofrom: tot)\ndo i = 1, n\n   tot = tot + p(i)\n   p(i) = 2.0_dp*real(i,dp)\nend do\n!$omp end target",
+   "kind": "pointer_assoc",
+   "oracle": "implicit",
+   "item": "p",
+   "decl": "real(dp), allocatable, target :: store(:);     real(dp), pointer :: p(:)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/dummy_assumed_shape__to",
+   "category": "matrix",
+   "title": "map(to:) sends host values to the device and does not copy device writes back: assumed-shape dummy argument",
+   "spec": "4.5",
+   "snippet": "!$omp target map(to: a) map(tofrom: tot)\ndo i = 1, n\n   tot = tot + a(i)\n   a(i) = -1.0_dp\nend do\n!$omp end target",
+   "kind": "dummy_assumed_shape",
+   "oracle": "to",
+   "item": "a",
+   "decl": "real(dp), intent(inout) :: a(:)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/dummy_assumed_shape__from",
+   "category": "matrix",
+   "title": "map(from:) copies device values back to the host: assumed-shape dummy argument",
+   "spec": "4.5",
+   "snippet": "!$omp target map(from: a)\ndo i = 1, n\n   a(i) = 2.0_dp*real(i,dp)\nend do\n!$omp end target",
+   "kind": "dummy_assumed_shape",
+   "oracle": "from",
+   "item": "a",
+   "decl": "real(dp), intent(inout) :: a(:)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/dummy_assumed_shape__tofrom",
+   "category": "matrix",
+   "title": "map(tofrom:) round-trips values: assumed-shape dummy argument",
+   "spec": "4.5",
+   "snippet": "!$omp target map(tofrom: a)\ndo i = 1, n\n   a(i) = a(i) + 1.0_dp\nend do\n!$omp end target",
+   "kind": "dummy_assumed_shape",
+   "oracle": "tofrom",
+   "item": "a",
+   "decl": "real(dp), intent(inout) :: a(:)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/dummy_assumed_shape__alloc_update",
+   "category": "matrix",
+   "title": "map(alloc:) transfers nothing; target update to/from moves data on request: assumed-shape dummy argument",
+   "spec": "4.5",
+   "snippet": "!$omp target data map(alloc: a)\n!$omp target map(alloc: a)\ndo i = 1, n\n   a(i) = 3.0_dp*real(i,dp)\nend do\n!$omp end target",
+   "kind": "dummy_assumed_shape",
+   "oracle": "alloc_update",
+   "item": "a",
+   "decl": "real(dp), intent(inout) :: a(:)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/dummy_assumed_shape__enter_exit",
+   "category": "matrix",
+   "title": "target enter data keeps a separate device copy alive until target exit data: assumed-shape dummy argument",
+   "spec": "4.5",
+   "snippet": "!$omp target enter data map(to: a)",
+   "kind": "dummy_assumed_shape",
+   "oracle": "enter_exit",
+   "item": "a",
+   "decl": "real(dp), intent(inout) :: a(:)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/dummy_assumed_shape__implicit",
+   "category": "matrix",
+   "title": "no map clause: arrays are implicitly tofrom, scalars implicitly firstprivate: assumed-shape dummy argument",
+   "spec": "4.5",
+   "snippet": "!$omp target map(tofrom: tot)\ndo i = 1, n\n   tot = tot + a(i)\n   a(i) = 2.0_dp*real(i,dp)\nend do\n!$omp end target",
+   "kind": "dummy_assumed_shape",
+   "oracle": "implicit",
+   "item": "a",
+   "decl": "real(dp), intent(inout) :: a(:)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/dummy_explicit_shape__to",
+   "category": "matrix",
+   "title": "map(to:) sends host values to the device and does not copy device writes back: explicit-shape dummy argument",
+   "spec": "4.5",
+   "snippet": "!$omp target map(to: a) map(tofrom: tot)\ndo i = 1, n\n   tot = tot + a(i)\n   a(i) = -1.0_dp\nend do\n!$omp end target",
+   "kind": "dummy_explicit_shape",
+   "oracle": "to",
+   "item": "a",
+   "decl": "real(dp), intent(inout) :: a(m)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/dummy_explicit_shape__from",
+   "category": "matrix",
+   "title": "map(from:) copies device values back to the host: explicit-shape dummy argument",
+   "spec": "4.5",
+   "snippet": "!$omp target map(from: a)\ndo i = 1, n\n   a(i) = 2.0_dp*real(i,dp)\nend do\n!$omp end target",
+   "kind": "dummy_explicit_shape",
+   "oracle": "from",
+   "item": "a",
+   "decl": "real(dp), intent(inout) :: a(m)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/dummy_explicit_shape__tofrom",
+   "category": "matrix",
+   "title": "map(tofrom:) round-trips values: explicit-shape dummy argument",
+   "spec": "4.5",
+   "snippet": "!$omp target map(tofrom: a)\ndo i = 1, n\n   a(i) = a(i) + 1.0_dp\nend do\n!$omp end target",
+   "kind": "dummy_explicit_shape",
+   "oracle": "tofrom",
+   "item": "a",
+   "decl": "real(dp), intent(inout) :: a(m)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/dummy_explicit_shape__alloc_update",
+   "category": "matrix",
+   "title": "map(alloc:) transfers nothing; target update to/from moves data on request: explicit-shape dummy argument",
+   "spec": "4.5",
+   "snippet": "!$omp target data map(alloc: a)\n!$omp target map(alloc: a)\ndo i = 1, n\n   a(i) = 3.0_dp*real(i,dp)\nend do\n!$omp end target",
+   "kind": "dummy_explicit_shape",
+   "oracle": "alloc_update",
+   "item": "a",
+   "decl": "real(dp), intent(inout) :: a(m)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/dummy_explicit_shape__enter_exit",
+   "category": "matrix",
+   "title": "target enter data keeps a separate device copy alive until target exit data: explicit-shape dummy argument",
+   "spec": "4.5",
+   "snippet": "!$omp target enter data map(to: a)",
+   "kind": "dummy_explicit_shape",
+   "oracle": "enter_exit",
+   "item": "a",
+   "decl": "real(dp), intent(inout) :: a(m)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/dummy_explicit_shape__implicit",
+   "category": "matrix",
+   "title": "no map clause: arrays are implicitly tofrom, scalars implicitly firstprivate: explicit-shape dummy argument",
+   "spec": "4.5",
+   "snippet": "!$omp target map(tofrom: tot)\ndo i = 1, n\n   tot = tot + a(i)\n   a(i) = 2.0_dp*real(i,dp)\nend do\n!$omp end target",
+   "kind": "dummy_explicit_shape",
+   "oracle": "implicit",
+   "item": "a",
+   "decl": "real(dp), intent(inout) :: a(m)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/module_alloc__to",
+   "category": "matrix",
+   "title": "map(to:) sends host values to the device and does not copy device writes back: module-level allocatable",
+   "spec": "4.5",
+   "snippet": "!$omp target map(to: ma) map(tofrom: tot)\ndo i = 1, n\n   tot = tot + ma(i)\n   ma(i) = -1.0_dp\nend do\n!$omp end target",
+   "kind": "module_alloc",
+   "oracle": "to",
+   "item": "ma",
+   "decl": "real(dp), allocatable :: ma(:)   ! module variable",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/module_alloc__from",
+   "category": "matrix",
+   "title": "map(from:) copies device values back to the host: module-level allocatable",
+   "spec": "4.5",
+   "snippet": "!$omp target map(from: ma)\ndo i = 1, n\n   ma(i) = 2.0_dp*real(i,dp)\nend do\n!$omp end target",
+   "kind": "module_alloc",
+   "oracle": "from",
+   "item": "ma",
+   "decl": "real(dp), allocatable :: ma(:)   ! module variable",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/module_alloc__tofrom",
+   "category": "matrix",
+   "title": "map(tofrom:) round-trips values: module-level allocatable",
+   "spec": "4.5",
+   "snippet": "!$omp target map(tofrom: ma)\ndo i = 1, n\n   ma(i) = ma(i) + 1.0_dp\nend do\n!$omp end target",
+   "kind": "module_alloc",
+   "oracle": "tofrom",
+   "item": "ma",
+   "decl": "real(dp), allocatable :: ma(:)   ! module variable",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/module_alloc__alloc_update",
+   "category": "matrix",
+   "title": "map(alloc:) transfers nothing; target update to/from moves data on request: module-level allocatable",
+   "spec": "4.5",
+   "snippet": "!$omp target data map(alloc: ma)\n!$omp target map(alloc: ma)\ndo i = 1, n\n   ma(i) = 3.0_dp*real(i,dp)\nend do\n!$omp end target",
+   "kind": "module_alloc",
+   "oracle": "alloc_update",
+   "item": "ma",
+   "decl": "real(dp), allocatable :: ma(:)   ! module variable",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/module_alloc__enter_exit",
+   "category": "matrix",
+   "title": "target enter data keeps a separate device copy alive until target exit data: module-level allocatable",
+   "spec": "4.5",
+   "snippet": "!$omp target enter data map(to: ma)",
+   "kind": "module_alloc",
+   "oracle": "enter_exit",
+   "item": "ma",
+   "decl": "real(dp), allocatable :: ma(:)   ! module variable",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/module_alloc__implicit",
+   "category": "matrix",
+   "title": "no map clause: arrays are implicitly tofrom, scalars implicitly firstprivate: module-level allocatable",
+   "spec": "4.5",
+   "snippet": "!$omp target map(tofrom: tot)\ndo i = 1, n\n   tot = tot + ma(i)\n   ma(i) = 2.0_dp*real(i,dp)\nend do\n!$omp end target",
+   "kind": "module_alloc",
+   "oracle": "implicit",
+   "item": "ma",
+   "decl": "real(dp), allocatable :: ma(:)   ! module variable",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/section__to",
+   "category": "matrix",
+   "title": "map(to:) sends host values to the device and does not copy device writes back: contiguous section of an allocatable",
+   "spec": "4.5",
+   "snippet": "!$omp target map(to: a(501:1500)) map(tofrom: tot)\ndo i = 1, n\n   tot = tot + a(500+i)\n   a(500+i) = -1.0_dp\nend do\n!$omp end target",
+   "kind": "section",
+   "oracle": "to",
+   "item": "a(501:1500)",
+   "decl": "real(dp), allocatable :: a(:)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/section__from",
+   "category": "matrix",
+   "title": "map(from:) copies device values back to the host: contiguous section of an allocatable",
+   "spec": "4.5",
+   "snippet": "!$omp target map(from: a(501:1500))\ndo i = 1, n\n   a(500+i) = 2.0_dp*real(i,dp)\nend do\n!$omp end target",
+   "kind": "section",
+   "oracle": "from",
+   "item": "a(501:1500)",
+   "decl": "real(dp), allocatable :: a(:)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/section__tofrom",
+   "category": "matrix",
+   "title": "map(tofrom:) round-trips values: contiguous section of an allocatable",
+   "spec": "4.5",
+   "snippet": "!$omp target map(tofrom: a(501:1500))\ndo i = 1, n\n   a(500+i) = a(500+i) + 1.0_dp\nend do\n!$omp end target",
+   "kind": "section",
+   "oracle": "tofrom",
+   "item": "a(501:1500)",
+   "decl": "real(dp), allocatable :: a(:)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/section__alloc_update",
+   "category": "matrix",
+   "title": "map(alloc:) transfers nothing; target update to/from moves data on request: contiguous section of an allocatable",
+   "spec": "4.5",
+   "snippet": "!$omp target data map(alloc: a(501:1500))\n!$omp target map(alloc: a(501:1500))\ndo i = 1, n\n   a(500+i) = 3.0_dp*real(i,dp)\nend do\n!$omp end target",
+   "kind": "section",
+   "oracle": "alloc_update",
+   "item": "a(501:1500)",
+   "decl": "real(dp), allocatable :: a(:)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/section__enter_exit",
+   "category": "matrix",
+   "title": "target enter data keeps a separate device copy alive until target exit data: contiguous section of an allocatable",
+   "spec": "4.5",
+   "snippet": "!$omp target enter data map(to: a(501:1500))",
+   "kind": "section",
+   "oracle": "enter_exit",
+   "item": "a(501:1500)",
+   "decl": "real(dp), allocatable :: a(:)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/dt_fixed_comp__to",
+   "category": "matrix",
+   "title": "map(to:) sends host values to the device and does not copy device writes back: derived type with fixed-size array component, mapped whole",
+   "spec": "5.0",
+   "snippet": "!$omp target map(to: s) map(tofrom: tot)\ndo i = 1, n\n   tot = tot + s%v(i)\n   s%v(i) = -1.0_dp\nend do\n!$omp end target",
+   "kind": "dt_fixed_comp",
+   "oracle": "to",
+   "item": "s",
+   "decl": "type(st_t) :: s   ! component: real(dp) :: v(1000)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/dt_fixed_comp__from",
+   "category": "matrix",
+   "title": "map(from:) copies device values back to the host: derived type with fixed-size array component, mapped whole",
+   "spec": "5.0",
+   "snippet": "!$omp target map(from: s)\ndo i = 1, n\n   s%v(i) = 2.0_dp*real(i,dp)\nend do\n!$omp end target",
+   "kind": "dt_fixed_comp",
+   "oracle": "from",
+   "item": "s",
+   "decl": "type(st_t) :: s   ! component: real(dp) :: v(1000)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/dt_fixed_comp__tofrom",
+   "category": "matrix",
+   "title": "map(tofrom:) round-trips values: derived type with fixed-size array component, mapped whole",
+   "spec": "5.0",
+   "snippet": "!$omp target map(tofrom: s)\ndo i = 1, n\n   s%v(i) = s%v(i) + 1.0_dp\nend do\n!$omp end target",
+   "kind": "dt_fixed_comp",
+   "oracle": "tofrom",
+   "item": "s",
+   "decl": "type(st_t) :: s   ! component: real(dp) :: v(1000)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/dt_fixed_comp__alloc_update",
+   "category": "matrix",
+   "title": "map(alloc:) transfers nothing; target update to/from moves data on request: derived type with fixed-size array component, mapped whole",
+   "spec": "5.0",
+   "snippet": "!$omp target data map(alloc: s)\n!$omp target map(alloc: s)\ndo i = 1, n\n   s%v(i) = 3.0_dp*real(i,dp)\nend do\n!$omp end target",
+   "kind": "dt_fixed_comp",
+   "oracle": "alloc_update",
+   "item": "s",
+   "decl": "type(st_t) :: s   ! component: real(dp) :: v(1000)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/dt_fixed_comp__enter_exit",
+   "category": "matrix",
+   "title": "target enter data keeps a separate device copy alive until target exit data: derived type with fixed-size array component, mapped whole",
+   "spec": "5.0",
+   "snippet": "!$omp target enter data map(to: s)",
+   "kind": "dt_fixed_comp",
+   "oracle": "enter_exit",
+   "item": "s",
+   "decl": "type(st_t) :: s   ! component: real(dp) :: v(1000)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/dt_fixed_comp__implicit",
+   "category": "matrix",
+   "title": "no map clause: arrays are implicitly tofrom, scalars implicitly firstprivate: derived type with fixed-size array component, mapped whole",
+   "spec": "5.0",
+   "snippet": "!$omp target map(tofrom: tot)\ndo i = 1, n\n   tot = tot + s%v(i)\n   s%v(i) = 2.0_dp*real(i,dp)\nend do\n!$omp end target",
+   "kind": "dt_fixed_comp",
+   "oracle": "implicit",
+   "item": "s",
+   "decl": "type(st_t) :: s   ! component: real(dp) :: v(1000)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/dt_alloc_comp__to",
+   "category": "matrix",
+   "title": "map(to:) sends host values to the device and does not copy device writes back: allocatable component, mapped by component",
+   "spec": "5.0",
+   "snippet": "!$omp target map(to: s%a) map(tofrom: tot)\ndo i = 1, n\n   tot = tot + s%a(i)\n   s%a(i) = -1.0_dp\nend do\n!$omp end target",
+   "kind": "dt_alloc_comp",
+   "oracle": "to",
+   "item": "s%a",
+   "decl": "type(dt_t) :: s   ! component: real(dp), allocatable :: a(:)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/dt_alloc_comp__from",
+   "category": "matrix",
+   "title": "map(from:) copies device values back to the host: allocatable component, mapped by component",
+   "spec": "5.0",
+   "snippet": "!$omp target map(from: s%a)\ndo i = 1, n\n   s%a(i) = 2.0_dp*real(i,dp)\nend do\n!$omp end target",
+   "kind": "dt_alloc_comp",
+   "oracle": "from",
+   "item": "s%a",
+   "decl": "type(dt_t) :: s   ! component: real(dp), allocatable :: a(:)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/dt_alloc_comp__tofrom",
+   "category": "matrix",
+   "title": "map(tofrom:) round-trips values: allocatable component, mapped by component",
+   "spec": "5.0",
+   "snippet": "!$omp target map(tofrom: s%a)\ndo i = 1, n\n   s%a(i) = s%a(i) + 1.0_dp\nend do\n!$omp end target",
+   "kind": "dt_alloc_comp",
+   "oracle": "tofrom",
+   "item": "s%a",
+   "decl": "type(dt_t) :: s   ! component: real(dp), allocatable :: a(:)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/dt_alloc_comp__alloc_update",
+   "category": "matrix",
+   "title": "map(alloc:) transfers nothing; target update to/from moves data on request: allocatable component, mapped by component",
+   "spec": "5.0",
+   "snippet": "!$omp target data map(alloc: s%a)\n!$omp target map(alloc: s%a)\ndo i = 1, n\n   s%a(i) = 3.0_dp*real(i,dp)\nend do\n!$omp end target",
+   "kind": "dt_alloc_comp",
+   "oracle": "alloc_update",
+   "item": "s%a",
+   "decl": "type(dt_t) :: s   ! component: real(dp), allocatable :: a(:)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/dt_alloc_comp__enter_exit",
+   "category": "matrix",
+   "title": "target enter data keeps a separate device copy alive until target exit data: allocatable component, mapped by component",
+   "spec": "5.0",
+   "snippet": "!$omp target enter data map(to: s%a)",
+   "kind": "dt_alloc_comp",
+   "oracle": "enter_exit",
+   "item": "s%a",
+   "decl": "type(dt_t) :: s   ! component: real(dp), allocatable :: a(:)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/dt_alloc_comp__implicit",
+   "category": "matrix",
+   "title": "no map clause: arrays are implicitly tofrom, scalars implicitly firstprivate: allocatable component, mapped by component",
+   "spec": "5.0",
+   "snippet": "!$omp target map(tofrom: tot)\ndo i = 1, n\n   tot = tot + s%a(i)\n   s%a(i) = 2.0_dp*real(i,dp)\nend do\n!$omp end target",
+   "kind": "dt_alloc_comp",
+   "oracle": "implicit",
+   "item": "s%a",
+   "decl": "type(dt_t) :: s   ! component: real(dp), allocatable :: a(:)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/dt_whole__to",
+   "category": "matrix",
+   "title": "map(to:) sends host values to the device and does not copy device writes back: derived type with allocatable component, mapped whole",
+   "spec": "5.0",
+   "snippet": "!$omp target map(to: s) map(tofrom: tot)\ndo i = 1, n\n   tot = tot + s%a(i)\n   s%a(i) = -1.0_dp\nend do\n!$omp end target",
+   "kind": "dt_whole",
+   "oracle": "to",
+   "item": "s",
+   "decl": "type(dt_t) :: s   ! component: real(dp), allocatable :: a(:)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/dt_whole__from",
+   "category": "matrix",
+   "title": "map(from:) copies device values back to the host: derived type with allocatable component, mapped whole",
+   "spec": "5.0",
+   "snippet": "!$omp target map(from: s)\ndo i = 1, n\n   s%a(i) = 2.0_dp*real(i,dp)\nend do\n!$omp end target",
+   "kind": "dt_whole",
+   "oracle": "from",
+   "item": "s",
+   "decl": "type(dt_t) :: s   ! component: real(dp), allocatable :: a(:)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/dt_whole__tofrom",
+   "category": "matrix",
+   "title": "map(tofrom:) round-trips values: derived type with allocatable component, mapped whole",
+   "spec": "5.0",
+   "snippet": "!$omp target map(tofrom: s)\ndo i = 1, n\n   s%a(i) = s%a(i) + 1.0_dp\nend do\n!$omp end target",
+   "kind": "dt_whole",
+   "oracle": "tofrom",
+   "item": "s",
+   "decl": "type(dt_t) :: s   ! component: real(dp), allocatable :: a(:)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/dt_whole__enter_exit",
+   "category": "matrix",
+   "title": "target enter data keeps a separate device copy alive until target exit data: derived type with allocatable component, mapped whole",
+   "spec": "5.0",
+   "snippet": "!$omp target enter data map(to: s)",
+   "kind": "dt_whole",
+   "oracle": "enter_exit",
+   "item": "s",
+   "decl": "type(dt_t) :: s   ! component: real(dp), allocatable :: a(:)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/dt_whole__implicit",
+   "category": "matrix",
+   "title": "no map clause: arrays are implicitly tofrom, scalars implicitly firstprivate: derived type with allocatable component, mapped whole",
+   "spec": "5.0",
+   "snippet": "!$omp target map(tofrom: tot)\ndo i = 1, n\n   tot = tot + s%a(i)\n   s%a(i) = 2.0_dp*real(i,dp)\nend do\n!$omp end target",
+   "kind": "dt_whole",
+   "oracle": "implicit",
+   "item": "s",
+   "decl": "type(dt_t) :: s   ! component: real(dp), allocatable :: a(:)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/dt_array_alloc_comp__to",
+   "category": "matrix",
+   "title": "map(to:) sends host values to the device and does not copy device writes back: allocatable component of one element of an array of derived types",
+   "spec": "5.0",
+   "snippet": "!$omp target map(to: blk(2)%a) map(tofrom: tot)\ndo i = 1, n\n   tot = tot + blk(2)%a(i)\n   blk(2)%a(i) = -1.0_dp\nend do\n!$omp end target",
+   "kind": "dt_array_alloc_comp",
+   "oracle": "to",
+   "item": "blk(2)%a",
+   "decl": "type(dt_t), allocatable :: blk(:)   ! component: real(dp), allocatable :: a(:)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/dt_array_alloc_comp__from",
+   "category": "matrix",
+   "title": "map(from:) copies device values back to the host: allocatable component of one element of an array of derived types",
+   "spec": "5.0",
+   "snippet": "!$omp target map(from: blk(2)%a)\ndo i = 1, n\n   blk(2)%a(i) = 2.0_dp*real(i,dp)\nend do\n!$omp end target",
+   "kind": "dt_array_alloc_comp",
+   "oracle": "from",
+   "item": "blk(2)%a",
+   "decl": "type(dt_t), allocatable :: blk(:)   ! component: real(dp), allocatable :: a(:)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/dt_array_alloc_comp__tofrom",
+   "category": "matrix",
+   "title": "map(tofrom:) round-trips values: allocatable component of one element of an array of derived types",
+   "spec": "5.0",
+   "snippet": "!$omp target map(tofrom: blk(2)%a)\ndo i = 1, n\n   blk(2)%a(i) = blk(2)%a(i) + 1.0_dp\nend do\n!$omp end target",
+   "kind": "dt_array_alloc_comp",
+   "oracle": "tofrom",
+   "item": "blk(2)%a",
+   "decl": "type(dt_t), allocatable :: blk(:)   ! component: real(dp), allocatable :: a(:)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/dt_array_alloc_comp__alloc_update",
+   "category": "matrix",
+   "title": "map(alloc:) transfers nothing; target update to/from moves data on request: allocatable component of one element of an array of derived types",
+   "spec": "5.0",
+   "snippet": "!$omp target data map(alloc: blk(2)%a)\n!$omp target map(alloc: blk(2)%a)\ndo i = 1, n\n   blk(2)%a(i) = 3.0_dp*real(i,dp)\nend do\n!$omp end target",
+   "kind": "dt_array_alloc_comp",
+   "oracle": "alloc_update",
+   "item": "blk(2)%a",
+   "decl": "type(dt_t), allocatable :: blk(:)   ! component: real(dp), allocatable :: a(:)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/dt_array_alloc_comp__enter_exit",
+   "category": "matrix",
+   "title": "target enter data keeps a separate device copy alive until target exit data: allocatable component of one element of an array of derived types",
+   "spec": "5.0",
+   "snippet": "!$omp target enter data map(to: blk(2)%a)",
+   "kind": "dt_array_alloc_comp",
+   "oracle": "enter_exit",
+   "item": "blk(2)%a",
+   "decl": "type(dt_t), allocatable :: blk(:)   ! component: real(dp), allocatable :: a(:)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/dt_array_alloc_comp__implicit",
+   "category": "matrix",
+   "title": "no map clause: arrays are implicitly tofrom, scalars implicitly firstprivate: allocatable component of one element of an array of derived types",
+   "spec": "5.0",
+   "snippet": "!$omp target map(tofrom: tot)\ndo i = 1, n\n   tot = tot + blk(2)%a(i)\n   blk(2)%a(i) = 2.0_dp*real(i,dp)\nend do\n!$omp end target",
+   "kind": "dt_array_alloc_comp",
+   "oracle": "implicit",
+   "item": "blk(2)%a",
+   "decl": "type(dt_t), allocatable :: blk(:)   ! component: real(dp), allocatable :: a(:)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/dt_nested_alloc_comp__to",
+   "category": "matrix",
+   "title": "map(to:) sends host values to the device and does not copy device writes back: allocatable component of a nested derived type",
+   "spec": "5.0",
+   "snippet": "!$omp target map(to: s%inner%a) map(tofrom: tot)\ndo i = 1, n\n   tot = tot + s%inner%a(i)\n   s%inner%a(i) = -1.0_dp\nend do\n!$omp end target",
+   "kind": "dt_nested_alloc_comp",
+   "oracle": "to",
+   "item": "s%inner%a",
+   "decl": "type(outer_t) :: s   ! s%inner%a allocatable",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/dt_nested_alloc_comp__from",
+   "category": "matrix",
+   "title": "map(from:) copies device values back to the host: allocatable component of a nested derived type",
+   "spec": "5.0",
+   "snippet": "!$omp target map(from: s%inner%a)\ndo i = 1, n\n   s%inner%a(i) = 2.0_dp*real(i,dp)\nend do\n!$omp end target",
+   "kind": "dt_nested_alloc_comp",
+   "oracle": "from",
+   "item": "s%inner%a",
+   "decl": "type(outer_t) :: s   ! s%inner%a allocatable",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/dt_nested_alloc_comp__tofrom",
+   "category": "matrix",
+   "title": "map(tofrom:) round-trips values: allocatable component of a nested derived type",
+   "spec": "5.0",
+   "snippet": "!$omp target map(tofrom: s%inner%a)\ndo i = 1, n\n   s%inner%a(i) = s%inner%a(i) + 1.0_dp\nend do\n!$omp end target",
+   "kind": "dt_nested_alloc_comp",
+   "oracle": "tofrom",
+   "item": "s%inner%a",
+   "decl": "type(outer_t) :: s   ! s%inner%a allocatable",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/dt_nested_alloc_comp__alloc_update",
+   "category": "matrix",
+   "title": "map(alloc:) transfers nothing; target update to/from moves data on request: allocatable component of a nested derived type",
+   "spec": "5.0",
+   "snippet": "!$omp target data map(alloc: s%inner%a)\n!$omp target map(alloc: s%inner%a)\ndo i = 1, n\n   s%inner%a(i) = 3.0_dp*real(i,dp)\nend do\n!$omp end target",
+   "kind": "dt_nested_alloc_comp",
+   "oracle": "alloc_update",
+   "item": "s%inner%a",
+   "decl": "type(outer_t) :: s   ! s%inner%a allocatable",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/dt_nested_alloc_comp__enter_exit",
+   "category": "matrix",
+   "title": "target enter data keeps a separate device copy alive until target exit data: allocatable component of a nested derived type",
+   "spec": "5.0",
+   "snippet": "!$omp target enter data map(to: s%inner%a)",
+   "kind": "dt_nested_alloc_comp",
+   "oracle": "enter_exit",
+   "item": "s%inner%a",
+   "decl": "type(outer_t) :: s   ! s%inner%a allocatable",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/dt_nested_alloc_comp__implicit",
+   "category": "matrix",
+   "title": "no map clause: arrays are implicitly tofrom, scalars implicitly firstprivate: allocatable component of a nested derived type",
+   "spec": "5.0",
+   "snippet": "!$omp target map(tofrom: tot)\ndo i = 1, n\n   tot = tot + s%inner%a(i)\n   s%inner%a(i) = 2.0_dp*real(i,dp)\nend do\n!$omp end target",
+   "kind": "dt_nested_alloc_comp",
+   "oracle": "implicit",
+   "item": "s%inner%a",
+   "decl": "type(outer_t) :: s   ! s%inner%a allocatable",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/dt_pointer_comp__to",
+   "category": "matrix",
+   "title": "map(to:) sends host values to the device and does not copy device writes back: pointer component of a derived type",
+   "spec": "5.0",
+   "snippet": "!$omp target map(to: s%p) map(tofrom: tot)\ndo i = 1, n\n   tot = tot + s%p(i)\n   s%p(i) = -1.0_dp\nend do\n!$omp end target",
+   "kind": "dt_pointer_comp",
+   "oracle": "to",
+   "item": "s%p",
+   "decl": "type(pt_t) :: s   ! component: real(dp), pointer :: p(:)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/dt_pointer_comp__from",
+   "category": "matrix",
+   "title": "map(from:) copies device values back to the host: pointer component of a derived type",
+   "spec": "5.0",
+   "snippet": "!$omp target map(from: s%p)\ndo i = 1, n\n   s%p(i) = 2.0_dp*real(i,dp)\nend do\n!$omp end target",
+   "kind": "dt_pointer_comp",
+   "oracle": "from",
+   "item": "s%p",
+   "decl": "type(pt_t) :: s   ! component: real(dp), pointer :: p(:)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/dt_pointer_comp__tofrom",
+   "category": "matrix",
+   "title": "map(tofrom:) round-trips values: pointer component of a derived type",
+   "spec": "5.0",
+   "snippet": "!$omp target map(tofrom: s%p)\ndo i = 1, n\n   s%p(i) = s%p(i) + 1.0_dp\nend do\n!$omp end target",
+   "kind": "dt_pointer_comp",
+   "oracle": "tofrom",
+   "item": "s%p",
+   "decl": "type(pt_t) :: s   ! component: real(dp), pointer :: p(:)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/dt_pointer_comp__alloc_update",
+   "category": "matrix",
+   "title": "map(alloc:) transfers nothing; target update to/from moves data on request: pointer component of a derived type",
+   "spec": "5.0",
+   "snippet": "!$omp target data map(alloc: s%p)\n!$omp target map(alloc: s%p)\ndo i = 1, n\n   s%p(i) = 3.0_dp*real(i,dp)\nend do\n!$omp end target",
+   "kind": "dt_pointer_comp",
+   "oracle": "alloc_update",
+   "item": "s%p",
+   "decl": "type(pt_t) :: s   ! component: real(dp), pointer :: p(:)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  },
+  {
+   "id": "matrix/dt_pointer_comp__enter_exit",
+   "category": "matrix",
+   "title": "target enter data keeps a separate device copy alive until target exit data: pointer component of a derived type",
+   "spec": "5.0",
+   "snippet": "!$omp target enter data map(to: s%p)",
+   "kind": "dt_pointer_comp",
+   "oracle": "enter_exit",
+   "item": "s%p",
+   "decl": "type(pt_t) :: s   ! component: real(dp), pointer :: p(:)",
+   "status": "BUILD_ONLY",
+   "build": {
+    "ok": true,
+    "rc": 0,
+    "flags": [
+     "-O2",
+     "-fopenmp",
+     "--offload-arch=gfx90a",
+     "-fopenmp-version=52"
+    ],
+    "output": ""
+   },
+   "run": null
+  }
+ ]
+}

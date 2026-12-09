@@ -1,0 +1,23 @@
+# One table per compiler. Paths may use ~. Edit per machine.
+#   flags        : compile+link flags for every test
+#   trace        : how kernel launches / data transfers are observed at run time
+#                  "nvnotify" = parse NV_ACC_NOTIFY output; "ompt" = load tests/common/ompt_trace.c
+#   ompt_include : directory holding omp-tools.h (only for trace = "ompt")
+#   env          : extra environment for every test run
+#   device_cmd   : command whose first output line names the GPU (for the report header)
+
+[nvfortran]
+fc = "/opt/nvidia/hpc_sdk/Linux_x86_64/26.11/compilers/bin/nvfortran"
+flags = ["-O2", "-mp=gpu", "-Minfo=mp"]
+trace = "nvnotify"
+env = { NV_ACC_NOTIFY = "3" }
+device_cmd = ["nvidia-smi", "--query-gpu=name", "--format=csv,noheader"]
+
+[amdflang]
+fc = "~/share/amd/therock-afar-24.4.0-multiarch-10.3.0-a71da8f/bin/amdflang"
+# On the AMD machine set --offload-arch to match the GPU (e.g. gfx90a = MI200, gfx942 = MI300).
+flags = ["-O2", "-fopenmp", "--offload-arch=gfx90a", "-fopenmp-version=52"]
+trace = "ompt"
+ompt_include = "~/share/amd/therock-afar-24.4.0-multiarch-10.3.0-a71da8f/lib/llvm/lib/clang/24/include"
+env = {}
+device_cmd = ["amd-smi", "static", "--asic"]
