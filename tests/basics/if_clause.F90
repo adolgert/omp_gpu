@@ -1,5 +1,6 @@
 !@ title: `if` clause on `target` selects host or device at run time
 !@ spec: 4.5
+!@ assumes: offload
 !@ trace: launches == 1
 program t
   use tk

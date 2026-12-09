@@ -1,5 +1,6 @@
 !@ title: `nowait` + `depend` + `map(always, ...)` on data already present in a `target data` region
 !@ spec: 4.5
+!@ instead: portable/persistent_data_update: synchronous kernels and data directives, no `nowait` or `depend`
 !@ trace: launches >= 2
 program t
   use tk

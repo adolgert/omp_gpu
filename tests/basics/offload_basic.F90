@@ -1,5 +1,6 @@
 !@ title: `target` region executes on the GPU, not the host
 !@ spec: 4.5
+!@ assumes: offload
 !@ trace: launches >= 1
 program t
   use tk

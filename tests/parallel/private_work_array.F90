@@ -1,4 +1,4 @@
-!@ title: `private` small work array per iteration, and `firstprivate` array initialised from the host
+!@ title: `private` small work array per iteration, and `firstprivate` array initialised from the host (read only in the loop)
 !@ spec: 4.5
 !@ trace: launches >= 1
 program t
@@ -16,8 +16,7 @@ program t
         w(k) = real(i*k, dp)
      end do
      r(i) = w(1) + w(2) + w(3) + w(4) + w(5)
-     w0(1) = w0(1) + real(i, dp)
-     r0(i) = w0(1) + w0(5)
+     r0(i) = w0(1) + w0(5) + real(i, dp)
   end do
   !<<<
   nbad = 0
@@ -29,7 +28,7 @@ program t
   do i = 1, n
      if (r0(i) /= 6.0_dp + real(i, dp)) nbad = nbad + 1
   end do
-  call tk_check('firstprivate-array-initialised-per-thread-copy', nbad == 0, 'mismatches='//tk_s(nbad))
+  call tk_check('firstprivate-array-initialised-from-host', nbad == 0, 'mismatches='//tk_s(nbad))
   call tk_check('host-arrays-untouched', all(w == -1.0_dp) .and. w0(1) == 1.0_dp)
   call tk_done()
 end program

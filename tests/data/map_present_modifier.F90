@@ -1,5 +1,6 @@
 !@ title: `map(present, to:)` is accepted when the data is already on the device and uses the device copy
 !@ spec: 5.1
+!@ assumes: separate-memory
 !@ trace: launches >= 1
 program t
   use tk
@@ -17,6 +18,6 @@ program t
   !$omp end target
   !<<<
   !$omp target exit data map(delete: a)
-  call tk_check('uses-existing-device-copy', seen == 1.0_dp, 'device saw '//tk_s(seen))
+  call tk_memory('uses-existing-device-copy', seen == 1.0_dp, 'device saw '//tk_s(seen))
   call tk_done()
 end program

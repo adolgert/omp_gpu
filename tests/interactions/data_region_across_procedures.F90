@@ -1,5 +1,6 @@
 !@ title: data mapped in one procedure (`enter data`) is found present by a kernel in another, via assumed-shape dummies
 !@ spec: 4.5
+!@ assumes: separate-memory
 !@ trace: launches >= 3
 !@ trace: h2d_bytes < 1600000
 !@ trace: d2h_bytes < 1600000
@@ -39,7 +40,7 @@ program t
   do k = 1, 3
      call step(q)
   end do
-  call tk_check('host-copy-untouched-between-steps', all(q == 0.0_dp), 'q(1,1)='//tk_s(q(1, 1)))
+  call tk_memory('host-copy-untouched-between-steps', all(q == 0.0_dp), 'q(1,1)='//tk_s(q(1, 1)))
   call from_device(q)
   call tk_check('three-steps-accumulated-on-device', all(q == 3.0_dp), 'q(1,1)='//tk_s(q(1, 1)))
   call tk_done()

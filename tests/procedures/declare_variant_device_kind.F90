@@ -1,5 +1,6 @@
 !@ title: `declare variant ... match(device={kind(gpu)})` substitutes the variant when the call is compiled for the GPU
 !@ spec: 5.0
+!@ assumes: offload
 !@ trace: launches >= 1
 module m
   use tk

@@ -1,5 +1,6 @@
 !@ title: cost of launching one small kernel on already-mapped data (2000 launches, trace disabled for timing)
 !@ spec: 4.5
+!@ assumes: offload
 !@ no-trace
 program t
   use tk

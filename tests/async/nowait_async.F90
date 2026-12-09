@@ -1,5 +1,6 @@
 !@ title: `target nowait`: the host continues while the kernel runs (timed), result is ready after `taskwait`
 !@ spec: 4.5
+!@ instead: portable/persistent_data_update: synchronous kernels and data directives, no `nowait` or `depend`
 !@ trace: launches >= 3
 program t
   use tk

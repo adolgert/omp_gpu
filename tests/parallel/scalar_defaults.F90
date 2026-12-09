@@ -1,5 +1,6 @@
 !@ title: scalars are firstprivate by default; `defaultmap(tofrom: scalar)` makes them shared with the host
 !@ spec: 4.5
+!@ instead: never assign to an unmapped scalar inside `target`; list it `private`, or map it and mean it (no test of this alternative yet)
 !@ trace: launches >= 1
 program t
   use tk

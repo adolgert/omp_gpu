@@ -1,5 +1,6 @@
 !@ title: module variable with `declare target`: device copy is initialised, separate, and refreshed by `target update`
 !@ spec: 4.5
+!@ assumes: separate-memory
 !@ trace: launches >= 3
 module gas
   use tk
@@ -28,7 +29,7 @@ program t
   !$omp target map(tofrom: seen)
   seen = gm1()
   !$omp end target
-  call tk_check('device-copy-separate-until-update', abs(seen - 0.4_dp) < 1.0e-14_dp, tk_s(seen))
+  call tk_memory('device-copy-separate-until-update', abs(seen - 0.4_dp) < 1.0e-14_dp, tk_s(seen))
   !$omp target update to(gamma)
   !$omp target map(tofrom: seen)
   seen = gm1()

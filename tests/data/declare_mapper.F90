@@ -1,5 +1,6 @@
 !@ title: `declare mapper` deep-copies a derived type's allocatable component when the variable is mapped whole
 !@ spec: 5.0
+!@ instead: portable/derived_type_fields_by_component: a plain derived type whose allocatable fields are mapped one by one
 !@ trace: launches >= 1
 module m
   use tk

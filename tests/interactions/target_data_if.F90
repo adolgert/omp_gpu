@@ -1,5 +1,6 @@
 !@ title: `target data if(cond)`: when false no device copy is kept, so an inner `target` maps and copies back itself
 !@ spec: 4.5
+!@ assumes: separate-memory
 !@ trace: launches >= 2
 program t
   use tk
@@ -28,7 +29,7 @@ program t
      a(i) = a(i) + 1.0_dp
   end do
   !$omp end target
-  call tk_check('if-true-copy-back-deferred-to-region-end', all(a == 1.0_dp), 'a(1)='//tk_s(a(1)))
+  call tk_memory('if-true-copy-back-deferred-to-region-end', all(a == 1.0_dp), 'a(1)='//tk_s(a(1)))
   !$omp end target data
   call tk_check('if-true-copied-back-at-region-end', all(a == 2.0_dp), 'a(1)='//tk_s(a(1)))
   call tk_done()

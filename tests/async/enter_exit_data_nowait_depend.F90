@@ -1,5 +1,6 @@
 !@ title: chain of `enter data nowait`, `target nowait`, `exit data nowait` ordered by `depend`
 !@ spec: 4.5
+!@ instead: portable/persistent_data_update: synchronous kernels and data directives, no `nowait` or `depend`
 !@ trace: launches >= 1
 program t
   use tk

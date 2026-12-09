@@ -1,5 +1,6 @@
 !@ title: `allocate(allocator: list)` clause for a private array on a target loop, without `uses_allocators`
 !@ spec: 5.2
+!@ instead: parallel/private_work_array: an ordinary `private` work array on the directive
 !@ trace: launches >= 1
 program t
   use tk

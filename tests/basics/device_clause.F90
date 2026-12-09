@@ -1,5 +1,6 @@
 !@ title: `device` clause: default device number offloads, initial device number stays on host
 !@ spec: 5.0
+!@ assumes: offload
 !@ trace: launches == 1
 program t
   use tk

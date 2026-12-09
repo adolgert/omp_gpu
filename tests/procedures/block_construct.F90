@@ -1,5 +1,6 @@
 !@ title: `block` construct with a local variable inside a kernel loop body
 !@ spec: 4.5
+!@ instead: parallel/private_work_array: declare the temporaries outside the loop and list them `private`
 !@ trace: launches >= 1
 program t
   use tk

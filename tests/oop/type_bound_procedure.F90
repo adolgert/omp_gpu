@@ -1,5 +1,6 @@
 !@ title: type-bound procedure called on a non-polymorphic object inside a kernel
 !@ spec: 4.5
+!@ instead: portable/device_routine_plain_args: call a plain `declare target` module procedure by name, passing scalars and arrays
 !@ trace: launches >= 1
 module gas_m
   use tk

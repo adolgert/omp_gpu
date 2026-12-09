@@ -1,5 +1,6 @@
 !@ title: `target update from(a(lo:hi))` moves only the named contiguous section
 !@ spec: 4.5
+!@ assumes: separate-memory
 !@ trace: launches >= 1
 program t
   use tk
@@ -21,7 +22,7 @@ program t
   nbad = count(a(101:200) /= 2.0_dp)
   call tk_check('section-updated', nbad == 0, 'stale='//tk_s(nbad))
   nbad = count(a(1:100) /= 1.0_dp) + count(a(201:n) /= 1.0_dp)
-  call tk_check('rest-untouched', nbad == 0, 'overwritten='//tk_s(nbad))
+  call tk_memory('rest-untouched', nbad == 0, 'overwritten='//tk_s(nbad))
   !$omp target exit data map(delete: a)
   call tk_done()
 end program

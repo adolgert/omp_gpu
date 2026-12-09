@@ -1,5 +1,6 @@
 !@ title: `metadirective` nested inside an explicit `target` region, selecting only the loop directive
 !@ spec: 5.0
+!@ instead: portability/macro_vendor_switch: choose the directive with a preprocessor macro
 !@ trace: launches >= 1
 program t
   use tk

@@ -1,5 +1,6 @@
 !@ title: a `map` on already-present data transfers nothing; the `always` modifier forces the transfer
 !@ spec: 4.5
+!@ assumes: separate-memory
 !@ trace: launches >= 3
 program t
   use tk
@@ -15,12 +16,12 @@ program t
      a(i) = 5.0_dp
   end do
   !$omp end target
-  call tk_check('present-tofrom-does-not-copy-back', all(a == 1.0_dp), 'host a(1)='//tk_s(a(1)))
+  call tk_memory('present-tofrom-does-not-copy-back', all(a == 1.0_dp), 'host a(1)='//tk_s(a(1)))
   a = 3.0_dp
   !$omp target map(to: a) map(tofrom: seen)
   seen = a(1)
   !$omp end target
-  call tk_check('present-to-does-not-re-upload', seen == 5.0_dp, 'device saw '//tk_s(seen))
+  call tk_memory('present-to-does-not-re-upload', seen == 5.0_dp, 'device saw '//tk_s(seen))
   !>>>
   !$omp target map(always, to: a) map(tofrom: seen)
   seen = a(1)

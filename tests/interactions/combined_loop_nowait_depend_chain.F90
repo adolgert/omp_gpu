@@ -1,6 +1,7 @@
 !@ title: `depend` chain where the middle task is a combined `target teams distribute parallel do nowait`
 !@ flags[amdflang]: -fopenmp-version=60
 !@ spec: 4.5
+!@ instead: portable/persistent_data_update: synchronous kernels and data directives, no `nowait` or `depend`
 !@ trace: launches >= 1
 program t
   use tk

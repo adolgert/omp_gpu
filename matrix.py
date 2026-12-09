@@ -1,7 +1,9 @@
 """Generate the data-mapping matrix: every kind of Fortran object x every mapping behaviour.
 
 Each generated program proves the behaviour by making the host and device copies
-differ and checking which values each side sees.
+differ and checking which values each side sees. Checks that can only hold when the two
+copies are distinct report through tk_memory, and the behaviours that have such checks
+(SEPARATE below) are tagged `assumes: separate-memory`.
 """
 import re
 from pathlib import Path
@@ -87,6 +89,13 @@ def hostcheck(name, expr):
             f"call tk_check('{name}', nbad == 0, 'mismatches='//tk_s(nbad))")
 
 
+def memcheck(name, expr):
+    """Like hostcheck, for a condition that holds only when host and device copies are distinct."""
+    return (f"nbad = 0\ndo i = 1, n\n   if (ACC(i) /= VAL({expr})) nbad = nbad + 1\nend do\n"
+            f"call tk_memory('{name}', nbad == 0, 'mismatches='//tk_s(nbad))")
+
+
+SEPARATE = ("to", "alloc_update", "enter_exit")
 SUM = "0.5_dp*real(n,dp)*real(n+1,dp)"
 
 # Each oracle: title, body. ITEM and ACC(i) are substituted per kind. `!>>>`/`!<<<` mark the report snippet.
@@ -103,7 +112,7 @@ end do
 !$omp end target
 !<<<
 call tk_check('device-reads-host-values', tot == {SUM}, 'sum='//tk_s(tot))
-{hostcheck("device-writes-not-copied-back", "real(i,dp)")}
+{memcheck("device-writes-not-copied-back", "real(i,dp)")}
 """),
     "from": ("map(from:) copies device values back to the host", f"""
 {hostset("0.0_dp")}
@@ -138,7 +147,7 @@ do i = 1, n
 end do
 !$omp end target
 !<<<
-{hostcheck("host-unchanged-before-update", "real(i,dp)")}
+{memcheck("host-unchanged-before-update", "real(i,dp)")}
 !$omp target update from(ITEM)
 {hostcheck("update-from-brings-device-values", "3.0_dp*real(i,dp)")}
 {hostset("5.0_dp*real(i,dp)")}
@@ -151,7 +160,7 @@ end do
 !$omp end target
 !$omp end target data
 call tk_check('update-to-sends-host-values', tot == 5.0_dp*{SUM}, 'sum='//tk_s(tot))
-{hostcheck("no-copy-back-at-region-end", "5.0_dp*real(i,dp)")}
+{memcheck("no-copy-back-at-region-end", "5.0_dp*real(i,dp)")}
 """),
     "enter_exit": ("target enter data keeps a separate device copy alive until target exit data", f"""
 {hostset("real(i,dp)")}
@@ -166,8 +175,8 @@ do i = 1, n
    ACC(i) = VAL(7.0_dp*real(i,dp))
 end do
 !$omp end target
-call tk_check('device-copy-persists-and-is-separate', tot == {SUM}, 'sum='//tk_s(tot))
-{hostcheck("host-unchanged-while-mapped", "-real(i,dp)")}
+call tk_memory('device-copy-persists-and-is-separate', tot == {SUM}, 'sum='//tk_s(tot))
+{memcheck("host-unchanged-while-mapped", "-real(i,dp)")}
 !$omp target exit data map(from: ITEM)
 {hostcheck("exit-data-from-copies-back", "7.0_dp*real(i,dp)")}
 """),
@@ -193,7 +202,7 @@ TEMPLATE = """!@ title: {title}: {desc}
 !@ oracle: {oracle}
 !@ item: {item}
 !@ decl: {decl}
-module m
+{assumes}module m
   use tk
   implicit none
 {mod}
@@ -258,6 +267,7 @@ def generate(outdir):
             local = k.get("local", "")
             src = TEMPLATE.format(
                 title=title, desc=k["desc"], spec="5.0" if kname.startswith("dt_") else "4.5",
+                assumes="!@ assumes: separate-memory\n" if oname in SEPARATE else "",
                 kind=kname, oracle=oname, item=k["item"], decl=k.get("decl", local).replace("\n", "; "),
                 mod=indent(k.get("mod", ""), 2), dummies=k.get("dummies", ""),
                 dummy_decl=indent(k.get("dummy_decl", ""), 4), local=indent(local, 4), n=k.get("n", N),

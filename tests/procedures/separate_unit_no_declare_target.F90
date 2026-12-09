@@ -1,5 +1,6 @@
 !@ title: kernel calls a module function from a different source file that has NO `declare target`
 !@ spec: 5.0
+!@ instead: procedures/separate_unit_declare_target: put `declare target` in the routine that the kernel calls
 !@ extra: extra/eos_plain.F90
 !@ trace: launches >= 1
 program t

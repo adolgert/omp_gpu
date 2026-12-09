@@ -1,5 +1,6 @@
 !@ title: with two or more GPUs, `device(d)` selects each one and each keeps its own copy of mapped data
 !@ spec: 4.5
+!@ assumes: offload
 !@ trace: launches >= 2
 program t
   use tk

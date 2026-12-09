@@ -1,5 +1,6 @@
 !@ title: `dist_schedule(static, 64)` is accepted and every iteration runs once
 !@ spec: 4.5
+!@ instead: portable/loop_runs_in_parallel: leave `dist_schedule` off
 !@ trace: launches >= 1
 program t
   use tk

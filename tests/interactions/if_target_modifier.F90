@@ -1,5 +1,6 @@
 !@ title: `if(target: cond)` on a combined loop directive selects host or device for the whole construct
 !@ spec: 4.5
+!@ assumes: offload
 !@ trace: launches == 1
 program t
   use tk

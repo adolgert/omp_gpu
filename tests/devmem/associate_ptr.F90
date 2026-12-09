@@ -1,5 +1,7 @@
 !@ title: `omp_target_associate_ptr` makes a later `map` use caller-provided device memory
 !@ spec: 5.0
+!@ instead: portable/persistent_data_update: let `map` clauses own the device memory (`enter data`, `target update`)
+!@ assumes: separate-memory
 !@ trace: launches >= 1
 program t
   use tk
@@ -31,7 +33,7 @@ program t
   call tk_check('present-after-associate', omp_target_is_present(c_loc(a), dev) /= 0)
   call tk_check('kernel-wrote-into-provided-memory', rc2 == 0 .and. all(back == 9.0_dp), &
        'back(1)='//tk_s(back(1)))
-  call tk_check('host-array-untouched', all(a == 1.0_dp))
+  call tk_memory('host-array-untouched', all(a == 1.0_dp))
   rc = omp_target_disassociate_ptr(c_loc(a), dev)
   call omp_target_free(dptr, dev)
   call tk_done()

@@ -1,5 +1,6 @@
 !@ title: `use_device_addr` exposes the device address (for GPU-aware MPI or CUDA/HIP interop)
 !@ spec: 5.0
+!@ assumes: separate-memory
 !@ host-expected
 program t
   use tk
@@ -17,6 +18,6 @@ program t
   !$omp end target data
   !<<<
   call tk_check('address-returned', c_associated(dev_ptr))
-  call tk_check('address-differs-from-host', .not. c_associated(dev_ptr, host_ptr))
+  call tk_memory('address-differs-from-host', .not. c_associated(dev_ptr, host_ptr))
   call tk_done()
 end program

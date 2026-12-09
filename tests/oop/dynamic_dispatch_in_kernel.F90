@@ -1,5 +1,6 @@
 !@ title: dynamic dispatch: overridden type-bound procedure called through a polymorphic variable in a kernel
 !@ spec: 5.0
+!@ instead: portable/device_routine_plain_args: call a plain `declare target` module procedure by name, passing scalars and arrays
 !@ trace: launches >= 1
 module flux_m
   use tk

@@ -1,5 +1,6 @@
 !@ title: `select type` on a mapped polymorphic variable inside a kernel
 !@ spec: 5.0
+!@ instead: portable/device_routine_plain_args: call a plain `declare target` module procedure by name, passing scalars and arrays
 !@ trace: launches >= 1
 program t
   use tk

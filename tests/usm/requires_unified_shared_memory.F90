@@ -1,5 +1,6 @@
 !@ title: `requires unified_shared_memory`: device reads host memory directly, no copies (trace + addresses)
 !@ spec: 5.0
+!@ assumes: offload
 !@ flags[nvfortran]: -gpu=mem:unified
 !@ trace: launches >= 1
 !@ trace: h2d_bytes < 800000

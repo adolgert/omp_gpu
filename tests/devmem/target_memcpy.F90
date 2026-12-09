@@ -1,5 +1,6 @@
 !@ title: `omp_target_memcpy` host->device->host round trip through `omp_target_alloc` memory
 !@ spec: 5.0
+!@ instead: portable/persistent_data_update: let `map` clauses own the device memory (`enter data`, `target update`)
 !@ host-expected
 program t
   use tk

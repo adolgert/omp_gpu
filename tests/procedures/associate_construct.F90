@@ -1,5 +1,6 @@
 !@ title: `associate` construct inside a kernel loop body
 !@ spec: 4.5
+!@ instead: parallel/private_work_array: assign to a `private` temporary instead of associating a name
 !@ trace: launches >= 1
 program t
   use tk

@@ -76,7 +76,7 @@ program t
   call tk_info('speedup_vs_one_host_core', tk_s(thost/best))
   call tk_check('matches-host-result', worst < 1.0e-10_dp, 'max abs diff='//tk_s(worst))
   call tk_behavior('faster-than-one-host-core', best < thost, &
-       tk_s(1000.0_dp*best)//' ms on GPU vs '//tk_s(1000.0_dp*thost)//' ms on one host core')
+       tk_s(1000.0_dp*best)//' ms in the target region vs '//tk_s(1000.0_dp*thost)//' ms on one host core')
   call tk_done()
 end program
 """

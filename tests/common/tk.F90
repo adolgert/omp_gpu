@@ -1,6 +1,8 @@
 ! Test kit: every test reports through these routines. The harness parses lines starting "@@|".
 !   tk_check    : correctness. A failure means the program computed the wrong thing.
 !   tk_behavior : the feature's intended effect (e.g. asynchrony). Absence is legal but worth knowing.
+!   tk_memory   : an observation that is true only when host and device hold distinct copies of the data.
+!                 Wrong answer where the configuration promises separate memory; a measurement elsewhere.
 !   tk_info     : a measured value to carry into the report.
 module tk
   use omp_lib
@@ -38,6 +40,16 @@ contains
        call tk_emit('BEHAVIOR', name, 'PRESENT', detail)
     else
        call tk_emit('BEHAVIOR', name, 'ABSENT', detail)
+    end if
+  end subroutine
+  subroutine tk_memory(name, separate, detail)
+    character(*), intent(in) :: name
+    logical, intent(in) :: separate
+    character(*), intent(in), optional :: detail
+    if (separate) then
+       call tk_emit('MEMORY', name, 'SEPARATE', detail)
+    else
+       call tk_emit('MEMORY', name, 'SHARED', detail)
     end if
   end subroutine
   subroutine tk_info(key, val)

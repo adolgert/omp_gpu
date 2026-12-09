@@ -1,5 +1,6 @@
 !@ title: reference counts: `release` decrements, `delete` removes; verified with omp_target_is_present
 !@ spec: 4.5
+!@ assumes: offload
 !@ host-expected
 program t
   use tk

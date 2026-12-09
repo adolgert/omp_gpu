@@ -1,5 +1,6 @@
 !@ title: control for type_bound_procedure: same routine with a `class` dummy, called directly by name in the kernel
 !@ spec: 4.5
+!@ instead: portable/device_routine_plain_args: call a plain `declare target` module procedure by name, passing scalars and arrays
 !@ trace: launches >= 1
 module gas_m
   use tk

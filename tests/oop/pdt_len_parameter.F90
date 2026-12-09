@@ -1,5 +1,6 @@
 !@ title: parameterized derived type with a `len` parameter sizing an array component, mapped whole
 !@ spec: 5.0
+!@ instead: portable/derived_type_fields_by_component: a plain derived type whose allocatable fields are mapped one by one
 !@ trace: launches >= 1
 program t
   use tk

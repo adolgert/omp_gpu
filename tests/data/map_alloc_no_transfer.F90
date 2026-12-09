@@ -1,5 +1,6 @@
 !@ title: `map(alloc:)` moves no array data in either direction (checked against the runtime's transfer trace)
 !@ spec: 4.5
+!@ assumes: separate-memory
 !@ trace: launches >= 1
 !@ trace: h2d_bytes < 800000
 !@ trace: d2h_bytes < 800000
@@ -21,6 +22,6 @@ program t
   end do
   !<<<
   call tk_check('device-scratch-usable', tot == 2.0_dp*n, tk_s(tot))
-  call tk_check('host-unchanged', all(a == 1.0_dp))
+  call tk_memory('host-unchanged', all(a == 1.0_dp))
   call tk_done()
 end program

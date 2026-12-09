@@ -1,5 +1,6 @@
 !@ title: `nowait` on the combined `target teams distribute parallel do`, completed by `taskwait`
 !@ spec: 4.5
+!@ instead: portable/persistent_data_update: synchronous kernels and data directives, no `nowait` or `depend`
 !@ trace: launches >= 1
 program t
   use tk

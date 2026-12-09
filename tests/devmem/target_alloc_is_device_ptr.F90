@@ -1,5 +1,6 @@
 !@ title: `omp_target_alloc` memory used in a kernel through `is_device_ptr` and `c_f_pointer`
 !@ spec: 5.0
+!@ instead: portable/persistent_data_update: let `map` clauses own the device memory (`enter data`, `target update`)
 !@ trace: launches >= 1
 !@ trace: h2d_bytes < 80000
 program t

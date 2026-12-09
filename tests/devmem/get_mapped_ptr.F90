@@ -1,5 +1,6 @@
 !@ title: `omp_get_mapped_ptr` returns the device address of mapped data and null when unmapped
 !@ spec: 5.1
+!@ assumes: separate-memory
 !@ host-expected
 program t
   use tk
@@ -20,7 +21,7 @@ program t
   via_clause = c_loc(a)
   !$omp end target data
   !$omp target exit data map(delete: a)
-  call tk_check('null-when-unmapped', .not. c_associated(before))
+  call tk_memory('null-when-unmapped', .not. c_associated(before))
   call tk_check('non-null-when-mapped', c_associated(during))
   call tk_check('agrees-with-use_device_addr', c_associated(during, via_clause))
   call tk_done()
